@@ -1,0 +1,1091 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage{graphicx}
+\graphicspath{{graf/}}
+\usepackage[margin=25mm,headheight=14pt,headsep=8mm]{geometry}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\renewcommand{\contentsname}{Daftar isi}
+\renewcommand{\refname}{Referensi}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\T}{\Theta}
+\newcommand{\Ocal}{\mathcal{O}}
+\newcommand{\simpulan}[1]{\begin{center}\fbox{\(\displaystyle #1\)}\end{center}}
+\makeatletter
+\def\ps@analisis{%
+  \def\@oddhead{\small Analisis Kompleksitas Algoritma\hfil BFS dalam Go}%
+  \let\@evenhead\@oddhead
+  \def\@oddfoot{\hfil\small\thepage\hfil}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{analisis}
+\raggedbottom
+\emergencystretch=2em
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Analisis Matematis Kompleksitas\\[3pt]
+BFS Iteratif dan BFS Rekursif}\par
+\vspace{5pt}
+{\large Studi Kasus Food Delivery Time}\par
+Implementasi Go: keterjangkauan titik delivery dan komponen terhubung\par
+24 September 2026
+\end{center}
+
+\section{Ruang lingkup dan hasil utama}
+
+Dokumen ini menurunkan kompleksitas dari implementasi yang terdapat pada
+\code{go/graph.go}, \code{go/data.go}, dan \code{go/benchmark.go}.
+Fungsi yang dianalisis adalah \code{BFSIteratif}, \code{BFSRekursif},
+\code{bfsLevel}, \code{HitungKomponen}, \code{telusuriSemua},
+\code{BangunGraf}, dan \code{BacaDataset}. Perhitungan dilakukan untuk
+kode yang dibaca pada tanggal penyusunan dokumen ini.
+
+Kedua BFS memeriksa setiap simpul yang terjangkau satu kali dan setiap
+entri ketetanggaan satu kali. Perbedaannya terletak pada pengendalian
+penelusuran: versi iteratif memakai indeks kepala antrean, sedangkan versi
+rekursif memanggil dirinya sekali untuk setiap level BFS.
+\simpulan{T_{\mathrm{iteratif}}=\T(V+E),\qquad
+T_{\mathrm{rekursif}}=\T(V+E)}
+Rumus di atas berlaku untuk penelusuran \emph{seluruh graf}. Untuk satu
+restoran, digunakan jumlah simpul dan sisi komponen yang terjangkau,
+serta biaya inisialisasi larik jarak yang dijelaskan pada Bagian 3.
+Notasi $\T$ menyatakan batas yang ketat; dengan demikian hasil ini juga
+memenuhi batas atas $O(V+E)$ pada topik tugas.
+
+\subsection*{Model graf dan arti hasil}
+Simpul restoran berasal dari kode restoran yang diinferensikan dari
+\code{Delivery\_person\_ID}. Simpul tujuan berasal dari kota dan koordinat
+delivery yang sudah dibersihkan serta dibulatkan enam desimal. Satu sisi
+tidak berarah dibentuk jika ada setidaknya satu pesanan yang mencatat
+pasangan restoran dan tujuan tersebut. Pesanan berulang pada pasangan
+yang sama tidak menambah sisi baru.
+
+Karena itu, keterjangkauan merupakan keterhubungan pada graf hubungan
+pengantaran yang teramati. Jalur melalui tujuan bersama dan restoran
+lain tidak otomatis menunjukkan jalur jalan atau waktu perjalanan nyata.
+
+\subsection*{Data yang digunakan dalam contoh}
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Besaran & Nilai \\
+\midrule
+Baris CSV mentah ($M$) & $10\,000$ \\
+Baris yang lolos cleaning ($n$) & $9\,199$ \\
+Restoran / titik tujuan unik & $390\;/\;3\,434$ \\
+Simpul ($V$) / sisi unik ($E$) & $3\,824\;/\;3\,439$ \\
+Komponen terhubung ($K$) & $388$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\section{Notasi dan model biaya}
+
+\begin{center}
+\small
+\begin{tabular}{p{25mm}p{123mm}}
+\toprule
+Notasi & Makna \\
+\midrule
+$G=(\mathcal V,\mathcal E)$ & Graf sederhana tidak berarah dengan adjacency list. \\
+$V, E$ & $V=|\mathcal V|$ dan $E=|\mathcal E|$, jumlah simpul dan sisi seluruh graf. \\
+$V_s,E_s$ & Jumlah simpul dan sisi dalam komponen yang terjangkau dari sumber $s$. \\
+$\deg(u)$ & Banyak tetangga simpul $u$. Setiap sisi tidak berarah disimpan pada dua daftar ketetanggaan. \\
+$K$ & Banyak komponen terhubung seluruh graf. \\
+$H,L,D$ & $H$ adalah jarak hop terjauh dari sumber, $L=H+1$ banyak level tidak kosong, dan $D=L+1$ kedalaman \code{bfsLevel} termasuk kasus dasar. \\
+$F_k,f_k$ & $F_k$ adalah himpunan simpul pada level $k$, dan $f_k=|F_k|$. \\
+$d_k$ & $\displaystyle d_k=\sum_{u\in F_k}\deg(u)$, jumlah entri ketetanggaan yang diperiksa pada level $k$. \\
+$M,n$ & Banyak baris CSV mentah dan banyak baris bersih yang dipakai. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Asumsi yang digunakan}
+Analisis memakai model RAM: akses indeks, perbandingan, penjumlahan
+bilangan berukuran tetap, dan perubahan variabel memerlukan biaya
+konstan. Ukuran label dan representasi koordinat dianggap terbatas
+untuk dataset ini. Operasi map pada pembentukan graf diasumsikan
+berbiaya konstan secara harapan. Inti BFS memakai indeks integer dan
+adjacency list, sehingga penelusurannya tidak membutuhkan pencarian map.
+
+Operasi \code{append} pada slice dihitung secara \emph{amortized}:
+satu penambahan dapat menyalin banyak elemen ketika kapasitas habis,
+tetapi total biaya penambahan $q$ elemen adalah $O(q)$ dalam model
+pertumbuhan kapasitas geometrik. Sebagai ilustrasi penggandaan kapasitas,
+\begin{align}
+1+2+4+\cdots+2^r &= 2^{r+1}-1 < 2q, \\
+C_{\mathrm{append}}(q) &\leq aq+b(2q)=O(q).
+\end{align}
+Konstanta pertumbuhan aktual mengikuti implementasi runtime Go;
+penggandaan di atas merupakan ilustrasi analisis, bukan klaim bahwa
+setiap kapasitas slice Go selalu berlipat dua. Slice menunjuk ke backing
+array dan tidak menyalin seluruh elemen hanya karena diteruskan sebagai
+argumen fungsi~\cite{slices}.
+
+\subsection{Identitas dasar graf}
+Untuk graf tidak berarah berlaku lemma jabat tangan:
+\begin{equation}
+\sum_{u\in\mathcal V}\deg(u)=2E,
+\qquad
+\sum_{u\in C(s)}\deg(u)=2E_s. \label{eq:handshake}
+\end{equation}
+Komponen $C(s)$ tidak memiliki sisi ke luar komponen. Karena itu, jumlah
+iterasi loop tetangga pada satu BFS adalah tepat $2E_s$, walaupun panjang
+daftar tetangga setiap simpul berbeda.
+
+\newpage
+\section{BFS iteratif: frekuensi operasi dan batas ketat}
+
+Berikut pseudocode berindeks yang ekuivalen dengan inti
+\code{BFSIteratif}. Loop \code{range} dijabarkan menjadi loop indeks agar
+frekuensi pengecekannya terlihat. Larik \code{jarak} diasumsikan sudah
+diinisialisasi ke $-1$ dan sumber belum dikunjungi.
+
+\begin{small}
+\begin{verbatim}
+jarak[s] = 0
+Q = [s]
+head = 0
+while head < len(Q):
+    u = Q[head]
+    j = 0
+    while j < len(Adj[u]):
+        v = Adj[u][j]
+        if jarak[v] < 0:
+            jarak[v] = jarak[u] + 1
+            Q.append(v)
+        j = j + 1
+    head = head + 1
+return Q
+\end{verbatim}
+\end{small}
+
+\subsection{Mengapa simpul tidak masuk antrean dua kali?}
+Ketika simpul $v$ pertama kali ditemukan, \code{jarak[v]} langsung diubah
+dari $-1$ menjadi nilai tidak negatif sebelum $v$ dimasukkan ke antrean.
+Pemeriksaan berikutnya terhadap $v$ akan gagal pada syarat
+\code{jarak[v] < 0}. Maka setiap simpul terjangkau dimasukkan ke antrean
+tepat satu kali. Sumber dimasukkan sebelum loop dan $V_s-1$ simpul lainnya
+dimasukkan melalui cabang \code{if}.
+
+Akibatnya, loop luar berjalan $V_s$ kali, pengecekan loop luar berjalan
+$V_s+1$ kali, dan pemeriksaan tetangga berjalan $2E_s$ kali. Cabang
+\code{if} berhasil tepat $V_s-1$ kali. Banyak kegagalannya adalah
+\begin{equation}
+2E_s-(V_s-1).
+\end{equation}
+Loop bersarang di sini tidak membuat biaya menjadi $V_sE_s$. Batas loop
+dalam mengikuti derajat masing-masing simpul, sehingga biaya yang benar
+merupakan penjumlahan derajat pada Persamaan~\eqref{eq:handshake}.
+
+\subsection{Makna satu satuan biaya}
+Tabel berikut memakai satu biaya $c_i$ untuk setiap baris atau blok
+pseudocode. Misalnya, penjumlahan dan penulisan jarak dikelompokkan dalam
+satu baris berbiaya konstan. Model ini cukup untuk pembuktian asimtotik.
+Koefisien numeriknya bukan jumlah instruksi CPU ataupun waktu dalam
+mikrodetik.
+
+\newpage
+\subsection{Tabel frekuensi dan penjumlahan}
+\begin{center}
+\small
+\begin{tabular}{cll}
+\toprule
+Biaya & Operasi atau blok & Frekuensi \\
+\midrule
+$c_1$ & Menetapkan jarak sumber & $1$ \\
+$c_2$ & Membuat antrean berisi sumber & $1$ \\
+$c_3$ & Inisialisasi \code{head} & $1$ \\
+$c_4$ & Pemeriksaan loop luar & $V_s+1$ \\
+$c_5$ & Mengambil simpul $u$ & $V_s$ \\
+$c_6$ & Inisialisasi indeks tetangga & $V_s$ \\
+$c_7$ & Pemeriksaan loop tetangga & $2E_s+V_s$ \\
+$c_8$ & Mengambil tetangga $v$ & $2E_s$ \\
+$c_9$ & Memeriksa \code{jarak[v] < 0} & $2E_s$ \\
+$c_{10}$ & Menetapkan jarak simpul baru & $V_s-1$ \\
+$c_{11}$ & Menambah simpul baru ke antrean & $V_s-1$ (amortized) \\
+$c_{12}$ & Memajukan indeks tetangga & $2E_s$ \\
+$c_{13}$ & Memajukan kepala antrean & $V_s$ \\
+$c_{14}$ & Mengembalikan hasil & $1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Setiap daftar ketetanggaan mempunyai satu pemeriksaan akhir yang gagal.
+Inilah asal tambahan $V_s$ pada frekuensi $c_7$. Jumlah biayanya adalah
+\begin{align}
+T_I={}&c_1+c_2+c_3+c_{14}+c_4(V_s+1)\notag\\
+ &+(c_5+c_6+c_{13})V_s+c_7(2E_s+V_s)\notag\\
+ &+(c_8+c_9+c_{12})2E_s+(c_{10}+c_{11})(V_s-1)\notag\\
+={}&A_I V_s+B_I E_s+C_I, \label{eq:tiweighted}
+\end{align}
+dengan
+\begin{align*}
+A_I&=c_4+c_5+c_6+c_7+c_{10}+c_{11}+c_{13},\\
+B_I&=2(c_7+c_8+c_9+c_{12}),\\
+C_I&=c_1+c_2+c_3+c_4+c_{14}-c_{10}-c_{11}.
+\end{align*}
+
+Sebagai model biaya yang dinormalisasi, jika setiap $c_i=1$, diperoleh
+\begin{align}
+T_I^*&=4+(V_s+1)+3V_s+(2E_s+V_s)\notag\\
+ &\quad+6E_s+2(V_s-1)\notag\\
+&=\boxed{7V_s+8E_s+3}. \label{eq:tiunit}
+\end{align}
+Tanda bintang menandakan satuan blok pseudocode. Nilai ini memudahkan
+substitusi angka, tetapi tidak dipakai sebagai prediksi waktu CPU.
+
+\newpage
+\subsection{Pembuktian $O$, $\Omega$, dan $\Theta$}
+Untuk sumber yang ada di graf, $V_s\geq1$ dan $E_s\geq0$.
+Dari model pada Persamaan~\eqref{eq:tiunit},
+\begin{align}
+T_I^*&=7V_s+8E_s+3\geq 7(V_s+E_s),\\
+T_I^*&\leq 7V_s+8E_s+3V_s\leq10(V_s+E_s).
+\end{align}
+Jadi terdapat konstanta positif $7$ dan $10$ yang membatasi fungsi
+biaya dari bawah dan atas terhadap $V_s+E_s$. Mengganti biaya satuan
+dengan konstanta positif $c_i$ hanya mengubah konstanta batasnya.
+\simpulan{T_I=\Omega(V_s+E_s)\ \cap\ O(V_s+E_s)
+\quad\Longrightarrow\quad T_I=\T(V_s+E_s)}
+Batas bawah juga dapat dilihat langsung: algoritma ini benar-benar
+mengambil $V_s$ simpul dan memeriksa $2E_s$ entri adjacency. Pernyataan
+ini merupakan batas bawah untuk implementasi penelusuran tersebut,
+bukan batas bawah setiap kemungkinan struktur data yang sudah
+menyimpan jawaban keterjangkauan sebelumnya.
+
+\subsection{Biaya \code{JarakKosong} pada aplikasi Go}
+Fungsi \code{JarakKosong(g)} membuat larik sepanjang $V$ dan mengisi
+semua elemennya dengan $-1$. Biayanya adalah
+\begin{equation}
+T_{\mathrm{init}}(V)=aV+b=\T(V).
+\end{equation}
+Karena aplikasi membuat larik tersebut untuk setiap pencarian baru,
+biaya satu kueri restoran yang lengkap menjadi
+\begin{align}
+T_{\mathrm{kueri},I}
+ &=\T(V)+\T(V_s+E_s)\notag\\
+ &=\boxed{\T(V+E_s)},\qquad V_s\leq V. \label{eq:query}
+\end{align}
+Jika sumber berada di komponen kecil pada graf besar, biaya inisialisasi
+$V$ tetap terjadi. Oleh karena itu, biaya \emph{inti BFS} harus dibedakan
+dari biaya kueri yang mencakup pembuatan larik jarak.
+
+\subsection{Kebenaran jarak BFS}
+Sumber berada pada jarak nol. Antrean memastikan semua simpul berjarak
+$k$ diproses sebelum simpul berjarak $k+1$. Ketika tetangga baru
+ditemukan dari simpul berjarak $k$, tetangga tersebut diberi jarak
+$k+1$. Jika ada jalur yang lebih pendek, simpul itu sudah ditemukan
+saat level sebelumnya diproses. Argumen induksi per level ini
+menunjukkan bahwa hasil \code{jarak} adalah jumlah sisi minimum dari
+sumber pada graf yang dibangun~\cite{princeton}.
+
+\newpage
+\section{BFS rekursif: struktur level dan relasi rekurensi}
+
+Versi rekursif dalam kode merupakan BFS per level. Fungsi tidak
+langsung merekursi setiap tetangga seperti DFS. Ia menyelesaikan
+seluruh frontier saat ini, kemudian memanggil dirinya sekali untuk
+frontier berikutnya.
+
+\begin{small}
+\begin{verbatim}
+func BFSRekursif(g *Graf, awal int, jarak []int) []int {
+    jarak[awal] = 0
+    urutan := []int{awal}
+    return bfsLevel(g, urutan, 0, jarak)
+}
+
+func bfsLevel(g *Graf, urutan []int,
+              mulai int, jarak []int) []int {
+    akhir := len(urutan)
+    if mulai == akhir {
+        return urutan
+    }
+    for _, u := range urutan[mulai:akhir] {
+        for _, v := range g.Adj[u] {
+            if jarak[v] < 0 {
+                jarak[v] = jarak[u] + 1
+                urutan = append(urutan, v)
+            }
+        }
+    }
+    return bfsLevel(g, urutan, akhir, jarak)
+}
+\end{verbatim}
+\end{small}
+
+Nilai \code{akhir} diambil sebelum loop. Maka simpul yang ditambahkan
+selama loop tidak ikut diproses pada level yang sama. Semuanya baru
+diproses oleh pemanggilan berikutnya. Syarat belum dikunjungi juga
+ditetapkan sebelum \code{append}, sehingga tidak terjadi duplikasi.
+
+\subsection{Partisi simpul berdasarkan level}
+Definisikan
+\begin{equation}
+F_k=\{u:\operatorname{dist}(s,u)=k\},\qquad k=0,\ldots,L-1.
+\end{equation}
+Himpunan level saling lepas dan gabungannya adalah komponen sumber.
+Dengan $f_L=0$ untuk frontier kosong, berlaku
+\begin{align}
+f_0&=1,& \sum_{k=0}^{L-1}f_k&=V_s,\label{eq:levels1}\\
+\sum_{k=0}^{L-1}d_k&=2E_s,&
+\sum_{k=0}^{L-1}f_{k+1}&=V_s-1.\label{eq:levels2}
+\end{align}
+Jumlah keberhasilan penemuan tetangga pada level $k$ adalah
+$f_{k+1}$, sebab semua simpul di level berikutnya ditemukan tepat satu
+kali dari frontier saat ini.
+
+\newpage
+\subsection{Rekurensi umum dan penyelesaiannya}
+Misalkan $R_k$ adalah biaya mulai pemanggilan level $k$ sampai seluruh
+rekursi selesai. Biaya pemanggilan dan pengendalian level dimasukkan
+ke konstanta $a$. Biaya memproses simpul, memeriksa adjacency, dan
+menemukan simpul baru masing-masing ditulis $b,c,d$.
+\begin{equation}
+R_k=\begin{cases}
+e,&k=L,\\
+R_{k+1}+a+bf_k+cd_k+df_{k+1},&0\leq k<L.
+\end{cases} \label{eq:recurrence}
+\end{equation}
+Substitusi berulang menghasilkan
+\begin{align}
+R_0&=a+bf_0+cd_0+df_1+R_1\notag\\
+&=2a+b(f_0+f_1)+c(d_0+d_1)+d(f_1+f_2)+R_2\notag\\
+&=La+b\sum_{k=0}^{L-1}f_k+c\sum_{k=0}^{L-1}d_k
+  +d\sum_{k=0}^{L-1}f_{k+1}+R_L\notag\\
+&=La+bV_s+2cE_s+d(V_s-1)+e. \label{eq:recsol}
+\end{align}
+Wrapper \code{BFSRekursif} menambah biaya konstan $w$, sehingga
+\begin{equation}
+T_R=(b+d)V_s+2cE_s+aL+(e+w-d).
+\end{equation}
+Setiap level tidak kosong memuat paling sedikit satu simpul.
+Maka $1\leq L\leq V_s$, dan
+\simpulan{T_R=\T(V_s+E_s+L)=\T(V_s+E_s)}
+
+\subsection{Mengapa tidak memakai Teorema Master?}
+Ukuran frontier berikutnya bergantung pada bentuk graf. Tidak ada
+pembagian input tetap seperti $T(n)=aT(n/b)+f(n)$. Selain itu, setiap
+level hanya memanggil satu level berikutnya. Penyelesaian yang tepat
+adalah membuka rekurensi lalu menjumlahkan ukuran frontier dan derajat
+simpul. Tidak muncul dua submasalah independen berukuran $n-1$,
+sehingga bentuk $2T(n-1)$ dan kesimpulan $O(2^n)$ tidak sesuai kode.
+
+\subsection{Jumlah pemanggilan dan kasus dasar}
+Level tidak kosong adalah $0,1,\ldots,H$, sebanyak $L=H+1$.
+Sesudah level terakhir, fungsi dipanggil lagi dengan frontier kosong.
+\begin{equation}
+\boxed{D=L+1=H+2}.
+\end{equation}
+$D$ menghitung frame \code{bfsLevel}, sesuai fungsi
+\code{kedalamanRekursi}; frame wrapper di luar fungsi tersebut hanya
+menambah konstanta. Analisis tidak mengasumsikan optimasi tail call.
+
+\newpage
+\subsection{Perhitungan rekursif pada model biaya satuan}
+Untuk konsistensi dengan tabel iteratif, kedua loop \code{range}
+dipandang sebagai loop indeks. Biaya lokal setiap level tidak kosong
+dapat dihitung sebagai berikut.
+
+\begin{center}
+\small
+\begin{tabular}{p{105mm}r}
+\toprule
+Blok pada level $k$ & Biaya satuan \\
+\midrule
+Ambil \code{akhir}; periksa basis; inisialisasi loop simpul;
+pemeriksaan akhir loop simpul; panggil level berikutnya & $5$ \\
+Untuk setiap simpul: cek loop; ambil $u$; inisialisasi loop
+tetangga; pemeriksaan akhir loop tetangga; majukan indeks simpul & $5f_k$ \\
+Untuk setiap adjacency: cek loop; ambil $v$; cek belum
+dikunjungi; majukan indeks tetangga & $4d_k$ \\
+Untuk setiap penemuan baru: tulis jarak dan \code{append} & $2f_{k+1}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Kasus dasar melakukan tiga blok: mengambil panjang urutan, memeriksa
+frontier kosong, dan mengembalikan urutan. Dengan demikian,
+\begin{align}
+R_L^*&=3,\\
+R_k^*&=R_{k+1}^*+5+5f_k+4d_k+2f_{k+1}.
+\end{align}
+Wrapper melakukan tiga blok tambahan. Substitusi Persamaan
+\eqref{eq:levels1}--\eqref{eq:levels2} memberikan
+\begin{align}
+T_R^*&=3+3+\sum_{k=0}^{L-1}(5+5f_k+4d_k+2f_{k+1})\notag\\
+&=6+5L+5V_s+8E_s+2(V_s-1)\notag\\
+&=\boxed{7V_s+8E_s+5L+4}. \label{eq:trunit}
+\end{align}
+Untuk $V_s\geq1$ dan $L\leq V_s$,
+\begin{align}
+T_R^*&\geq7(V_s+E_s),\\
+T_R^*&\leq12V_s+8E_s+4
+ \leq16(V_s+E_s).
+\end{align}
+Ini memberikan bukti eksplisit batas bawah dan atas yang sama.
+
+Dalam model blok ini, selisih kedua implementasi adalah
+\begin{equation}
+T_R^*-T_I^*=5L+1.
+\end{equation}
+Selisih tersebut menggambarkan tambahan pengendalian per level.
+\textbf{Selisih satuan blok tidak membuktikan bahwa waktu nyata
+rekursif selalu lebih lambat.} Biaya instruksi hasil kompilasi,
+alokasi, cache, serta garbage collector tidak identik antarblok.
+Hasil pengukuran harus dipakai untuk menyimpulkan waktu pada mesin
+dan konfigurasi yang diuji.
+
+\newpage
+\section{Pencarian seluruh komponen terhubung}
+
+\code{HitungKomponen} menginisialisasi satu larik jarak untuk seluruh
+graf, kemudian memulai BFS hanya pada simpul yang belum dikunjungi.
+Misalkan komponen-komponennya adalah $C_1,\ldots,C_K$, dengan ukuran
+$V_i,E_i$ dan $L_i$ level dari sumber yang dipilih kode.
+\begin{equation}
+\sum_{i=1}^{K}V_i=V,\qquad
+\sum_{i=1}^{K}E_i=E,\qquad
+\sum_{i=1}^{K}L_i\leq V.
+\end{equation}
+Biaya awal pengisian larik, pemindaian semua calon sumber, dan
+pencatatan anggota komponen masing-masing linear terhadap $V$.
+\begin{align}
+T_{\mathrm{komponen},I}
+ &=\T(V)+\sum_{i=1}^{K}\T(V_i+E_i)+\T(V)\notag\\
+ &=\T\!\left(V+\sum_i V_i+\sum_i E_i\right)\notag\\
+ &=\boxed{\T(V+E)}. \label{eq:components}
+\end{align}
+Versi rekursif menambahkan biaya proportional terhadap
+$\sum_i(L_i+1)$. Karena $K\leq V$ untuk graf tidak kosong,
+\begin{equation}
+\sum_{i=1}^{K}(L_i+1)\leq V+K\leq2V,
+\quad T_{\mathrm{komponen},R}=\boxed{\T(V+E)}.
+\end{equation}
+Jadi tidak ada faktor pengali $K$ terhadap ukuran seluruh graf.
+Setiap BFS bekerja pada komponen berbeda, dan total seluruh komponen
+hanya mencakup $V$ simpul serta $E$ sisi.
+
+\subsection{Frekuensi penting untuk seluruh graf}
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Peristiwa & Frekuensi \\
+\midrule
+Pemanggilan BFS dari sumber komponen & $K$ \\
+Simpul diproses / masuk antrean, termasuk sumber & $V$ \\
+Entri adjacency diperiksa & $2E$ \\
+Tetangga baru berhasil ditemukan & $V-K$ \\
+Pemeriksaan tetangga yang sudah dikunjungi & $2E-V+K$ \\
+Pemanggilan \code{bfsLevel}, termasuk basis & $\sum_i L_i+K$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Dalam model blok sebelumnya, jumlah \emph{inti BFS} untuk semua komponen
+adalah
+\begin{align}
+\sum_i T_{I,i}^*&=7V+8E+3K,\\
+\sum_i T_{R,i}^*&=7V+8E+5\sum_iL_i+4K.
+\end{align}
+Biaya wrapper belum dimasukkan pada kedua persamaan tersebut.
+Untuk \code{HitungKomponen}, biaya tambahannya adalah $\T(V)$.
+Untuk \code{telusuriSemua}, biaya tambahan juga $\T(V)$.
+
+\newpage
+\section{Substitusi pada dataset dan contoh restoran}
+
+\subsection{Seluruh graf hasil cleaning}
+Untuk $V=3\,824$, $E=3\,439$, dan $K=388$:
+\begin{align*}
+V+E &= 3\,824+3\,439=7\,263,\\
+\sum_u\deg(u)&=2E=2(3\,439)=6\,878,\\
+V+2E&=3\,824+6\,878=10\,702,\\
+\text{penemuan baru}&=V-K=3\,824-388=3\,436,\\
+\text{cek tetangga gagal}&=6\,878-3\,436=3\,442.
+\end{align*}
+$V+2E$ di atas merupakan jumlah simpul diproses ditambah entri
+adjacency diperiksa, bukan keseluruhan instruksi program.
+
+Dengan urutan sumber dari pembentukan graf saat ini, terdapat 386
+komponen dengan dua level tidak kosong dan dua komponen dengan empat
+level tidak kosong. Oleh karena itu,
+\begin{align*}
+\sum_iL_i&=386(2)+2(4)=780,\\
+\sum_i(L_i+1)&=780+388=1\,168,\\
+\max_i D_i&=4+1=5.
+\end{align*}
+Hitungan normalisasi inti BFS menjadi
+\begin{align*}
+\sum_iT_{I,i}^*&=7(3\,824)+8(3\,439)+3(388)=55\,444,\\
+\sum_iT_{R,i}^*&=7(3\,824)+8(3\,439)+5(780)+4(388)\\
+&=59\,732.
+\end{align*}
+Angka ini hanya satuan model blok dan tidak setara dengan mikrodetik.
+
+\subsection{BFS dari \code{AGRRES07}}
+Komponen restoran ini memiliki $V_s=10$, $E_s=10$, dua restoran dan
+delapan titik tujuan. Empat tujuan terhubung langsung ke restoran awal.
+Restoran lain dalam komponen adalah \code{AGRRES08}.
+\begin{center}
+\begin{tabular}{crrrl}
+\toprule
+$k$ & $f_k$ & $d_k$ & $f_{k+1}$ & Simpul pada level \\
+\midrule
+0 & 1 & 4 & 4 & Restoran awal \\
+1 & 4 & 6 & 1 & Empat tujuan langsung \\
+2 & 1 & 6 & 4 & Restoran lain \\
+3 & 4 & 4 & 0 & Empat tujuan tambahan \\
+\midrule
+Jumlah & 10 & 20 & 9 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{equation*}
+H=3,\quad L=4,\quad D=5,\quad
+T_I^*=7(10)+8(10)+3=153,\quad T_R^*=174.
+\end{equation*}
+Jika aplikasi membuat larik jarak baru, masih ada inisialisasi terhadap
+$3\,824$ simpul seluruh graf sebelum inti pencarian ini dijalankan.
+
+\newpage
+\subsection{Visualisasi level BFS pada data asli}
+
+\begin{center}
+\includegraphics[width=\linewidth]{bfs_agrres07.pdf}\par
+\refstepcounter{figure}\label{fig:bfs-agrres07}
+{\small\textbf{Gambar \thefigure.} Seluruh komponen \code{AGRRES07}.
+Warna menunjukkan level BFS dari sumber R07; semua 10 sisi ditampilkan.}
+\end{center}
+
+R07 adalah \code{AGRRES07} dan R08 adalah \code{AGRRES08}.
+Kotak menandai restoran, sedangkan lingkaran menandai tujuan delivery.
+Label D1--D8 dipersingkat agar terbaca; identitas aslinya adalah:
+\begin{center}
+\small
+\begin{tabular}{clrrc}
+\toprule
+Label & Kota & Latitude & Longitude & Level BFS \\
+\midrule
+D1 & AGR & 27.180934 & 78.064095 & 1 \\
+D2 & AGR & 27.190934 & 78.074095 & 1 \\
+D3 & AGR & 27.250934 & 78.134095 & 1 \\
+D4 & AGR & 27.270934 & 78.154095 & 1 \\
+D5 & AGR & 27.220934 & 78.104095 & 3 \\
+D6 & AGR & 27.240934 & 78.124095 & 3 \\
+D7 & AGR & 27.290934 & 78.174095 & 3 \\
+D8 & AGR & 27.300934 & 78.184095 & 3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Empat tujuan langsung berada pada level 1. R08 ditemukan pada level 2
+melalui tujuan bersama D2 atau D3. Empat tujuan tambahan berada pada
+level 3. Urutan simpul \emph{di dalam} satu level dapat mengikuti urutan
+adjacency; posisi vertikal pada gambar bukan urutan antrean yang wajib.
+\[
+V_s=1+4+1+4=10,\qquad
+E_s=4+2+4=10,\qquad L=4,\qquad D=5.
+\]
+Jumlah tujuan delivery terjangkau adalah $4+4=8$, sedangkan ukuran
+komponennya adalah 10 karena dua restoran juga dihitung sebagai simpul.
+Kedua implementasi BFS menghasilkan level yang sama pada graf ini.
+
+\textbf{Batas interpretasi.} Gambar adalah susunan topologis, bukan peta.
+Sisi berasal dari pasangan pengantaran yang teramati pada data bersih.
+Keterhubungan melalui tujuan bersama tidak membuktikan adanya rute jalan
+langsung atau layanan pengiriman operasional antartitik.
+
+\newpage
+\section{Kasus bintang, rantai, dan graf padat}
+
+\subsection{Graf bintang: kedalaman rekursi konstan}
+\code{GrafBintang(n)} mempunyai satu restoran dan $n$ tujuan, sehingga
+\begin{equation}
+V_s=n+1,\quad E_s=n,\quad f_0=1,\ f_1=n,\quad
+L=2,\quad D=3.
+\end{equation}
+Dua level tidak kosong tetap memerlukan satu panggilan kasus dasar.
+Dengan $d_0=n$ dan $d_1=n$, rekurensi satuan menjadi
+\begin{align*}
+R_2^*&=3,\\
+R_1^*&=R_2^*+5+5n+4n=9n+8,\\
+R_0^*&=R_1^*+5+5+4n+2n=15n+18.
+\end{align*}
+Setelah menambahkan tiga blok wrapper:
+\begin{equation}
+T_R^*=15n+21,\qquad T_I^*=15n+10,\qquad
+T_R=T_I=\T(n).
+\end{equation}
+Kasus ini baik untuk kedalaman stack, tetapi penelusuran tetap harus
+mengunjungi seluruh $n$ tujuan.
+
+\subsection{Graf rantai: kedalaman rekursi linear}
+\code{GrafRantai(n)} membentuk $n$ sisi dalam sebuah lintasan, dengan
+sumber di ujung rantai:
+\begin{equation}
+V_s=n+1,\quad E_s=n,\quad f_k=1\ (0\leq k\leq n),\quad
+L=n+1,\quad D=n+2.
+\end{equation}
+Untuk $n\geq1$, derajat kedua ujung adalah satu, sedangkan $n-1$
+simpul di tengah berderajat dua. Jadi
+\begin{equation}
+\sum_k d_k=1+2(n-1)+1=2n.
+\end{equation}
+Setiap level mempunyai pekerjaan konstan dan satu panggilan lanjutan:
+\begin{equation}
+R(q)=R(q-1)+\T(1),\qquad
+R(q)=R(0)+\sum_{j=1}^{q}\T(1)=\T(q).
+\end{equation}
+Substitusi ke rumus satuan memberikan
+\begin{equation}
+T_I^*=15n+10,\qquad T_R^*=20n+16.
+\end{equation}
+Kedua waktu tetap $\T(n)$; stack rekursif menjadi $\T(n)$.
+
+\subsection{Graf padat dan makna ukuran input}
+Untuk graf umum, jika $E=\T(V)$ maka BFS adalah $\T(V)$.
+Jika $E=\T(V^2)$ maka BFS adalah $\T(V^2)$. Graf proyek bersifat
+bipartit: dengan $R$ restoran dan $Q$ tujuan, $V=R+Q$ serta
+$E\leq RQ\leq V^2/4$. Graf bipartit lengkap yang seimbang tetap dapat
+mempunyai $\T(V^2)$ sisi. Jadi sifat linear BFS merujuk pada
+\emph{ukuran representasi graf} $V+E$.
+
+\newpage
+\subsection{Visualisasi bintang dan rantai}
+\begin{center}
+\includegraphics[width=.9\linewidth]{graf_bintang_rantai.pdf}\par
+\refstepcounter{figure}\label{fig:bintang-rantai}
+{\small\textbf{Gambar \thefigure.} Dua graf sintetis dengan $n=6$ sisi.
+Kotak menandai restoran, lingkaran menandai tujuan, dan S adalah sumber.
+Label L0--L6 menunjukkan level pada rantai.}
+\end{center}
+
+Untuk jumlah simpul dan sisi yang sama, bintang mempunyai dua level
+dan rantai mempunyai tujuh level. Kedua versi rekursif menambahkan
+satu panggilan dengan frontier kosong.
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Graf & $V$ & $E$ & $L$ & $D=L+1$ & $T_I^*$ & $T_R^*$ \\
+\midrule
+Bintang & 7 & 6 & 2 & 3 & 100 & 111 \\
+Rantai & 7 & 6 & 7 & 8 & 100 & 136 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Nilai bertanda bintang adalah satuan blok, bukan mikrodetik.
+Kedua keluarga graf memerlukan waktu $\T(n)$, tetapi kedalaman
+stack rekursifnya berbeda.
+
+\subsection{Visualisasi komponen terhubung}
+\begin{center}
+\includegraphics[width=.9\linewidth]{komponen_terhubung.pdf}\par
+\refstepcounter{figure}\label{fig:komponen}
+{\small\textbf{Gambar \thefigure.} Tiga komponen utuh dari dataset.
+Warna membedakan komponen, bukan level BFS.
+Kotak adalah restoran dan lingkaran adalah tujuan.}
+\end{center}
+
+BFS dari \code{AGRRES07} hanya mencapai 10 simpul pada C1.
+Komponen lain memerlukan sumber baru yang belum dikunjungi.
+Untuk tiga komponen yang ditampilkan:
+\[
+K'=3,\qquad V'=10+5+4=19,\qquad E'=10+4+3=17.
+\]
+Ukuran contoh bertanda prima berbeda dari ukuran seluruh dataset:
+$K=388$, $V=3\,824$, dan $E=3\,439$.
+
+\newpage
+\section{Baris pesanan, kasus terbaik, dan kasus rata-rata}
+
+Pada skenario dataset, input size $n$ adalah jumlah baris pesanan
+bersih pertama yang dipakai. Nilai tersebut berbeda dari $V$ maupun
+$E$. Setiap baris menambah paling banyak satu sisi unik dan dua simpul,
+sehingga untuk $n\geq1$:
+\begin{equation}
+E(n)\leq n,\qquad V(n)\leq2E(n)\leq2n.
+\end{equation}
+Graf hasil \code{BangunGraf} tidak memiliki simpul terisolasi karena
+setiap simpul dimasukkan melalui sebuah pesanan. Akibatnya,
+\begin{equation}
+T_{\mathrm{seluruh\ graf}}(n)
+=\T(V(n)+E(n))=O(n).
+\end{equation}
+Namun, batas $O(n)$ ini tidak selalu dapat diganti menjadi $\T(n)$.
+Jika $n$ pesanan semuanya memakai pasangan restoran dan tujuan yang
+sama, hasil graf selalu $V=2,E=1$, sehingga biaya penelusurannya
+$\T(1)$. Pembentukan grafnya masih $\T(n)$ karena semua baris harus
+dibaca. Jika tiap baris menyumbang sisi baru dan $E=n$, biaya BFS
+mencapai $\T(n)$.
+
+\subsection{Definisi kasus harus mengikuti pekerjaan yang diukur}
+\begin{center}
+\small
+\begin{tabular}{p{72mm}p{73mm}}
+\toprule
+Pekerjaan / bentuk input & Kompleksitas yang tepat \\
+\midrule
+Inti BFS dari sumber terisolasi pada graf umum & $\T(1)$, dengan larik jarak sudah tersedia. \\
+Kueri sumber terisolasi dengan larik jarak baru & $\T(V)$ karena inisialisasi semua elemen. \\
+Penelusuran seluruh graf dengan ukuran $V,E$ tertentu & $\T(V+E)$ untuk kedua versi. \\
+Graf bintang dengan $n$ sisi & Waktu $\T(n)$, kedalaman \code{bfsLevel} $3$. \\
+Graf rantai dengan $n$ sisi dari ujungnya & Waktu $\T(n)$, kedalaman \code{bfsLevel} $n+2$. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Label terbaik dan terburuk pada bintang serta rantai membandingkan
+\emph{kedalaman rekursi} pada keluarga graf tersebut. Label tersebut
+tidak membuktikan urutan waktu terukur universal pada semua mesin.
+
+\subsection{Data nyata bukan otomatis average case}
+Skenario bernama ``Data asli (kasus rata-rata)'' dalam program mengambil
+prefix baris dataset. Secara matematis, analisis average case memerlukan
+distribusi probabilitas $P(G)$, misalnya
+\begin{equation}
+\mathbb E[T]=\sum_G P(G)\,T(G).
+\end{equation}
+Tanpa distribusi atau prosedur sampling yang didefinisikan, hasil
+prefix tersebut disebut \emph{pengujian empiris pada data nyata}.
+Penggunaan median waktu lima batch juga tidak mengubahnya menjadi
+analisis average case atas distribusi graf.
+
+\newpage
+\section{Analisis kompleksitas ruang}
+
+\subsection{Penyimpanan graf}
+Adjacency list menyimpan $V$ daftar dan $2E$ entri tetangga. Label
+dan map indeks memiliki $V$ elemen. Dengan panjang label yang terbatas,
+\begin{equation}
+S_{\mathrm{graf}}=aV+b(2E)+cV=\T(V+E).
+\end{equation}
+
+\subsection{Ruang tambahan BFS iteratif}
+Larik \code{jarak} mempunyai panjang $V$. Slice \code{antrean}
+menyimpan semua $V_s$ simpul yang pernah ditemukan; kode hanya
+memajukan indeks \code{kepala} dan tidak membuang bagian yang sudah
+diproses. Karena itu,
+\begin{equation}
+S_{I,\mathrm{tambahan}}=\T(V)+O(V_s)+O(1)=\T(V).
+\end{equation}
+Ini penting untuk rantai: walaupun frontier aktif hanya berisi satu
+simpul pada setiap level, slice antreannya tetap dapat berisi
+seluruh simpul komponen. Analisis ruang kode ini tidak cukup ditulis
+sebagai lebar frontier saja.
+
+\subsection{Ruang tambahan BFS rekursif}
+Versi rekursif tetap menyimpan larik \code{jarak} dan slice
+\code{urutan}, serta frame rekursi sebanyak $D=L+1$.
+\begin{align}
+S_{R,\mathrm{tambahan}}
+ &=\T(V)+O(V_s)+O(L+1)\notag\\
+ &=\boxed{\T(V)},\qquad L\leq V_s\leq V.
+\end{align}
+\emph{Tambahan khusus untuk stack} adalah $O(L)$: konstan untuk
+bintang dari pusat dan linear untuk rantai dari ujung. Pengiriman
+slice sebagai argumen menyalin descriptor berukuran konstan, bukan
+seluruh isi array~\cite{slices}. Jika append membuat backing array baru,
+total kapasitas array yang masih tertahan tetap $O(V_s)$ dalam model
+pertumbuhan geometrik, bukan $O(V_sL)$.
+
+\subsection{Seluruh komponen dan seluruh aplikasi}
+\code{HitungKomponen} menambah larik keanggotaan sepanjang $V$ dan
+daftar ukuran tujuan sebanyak $K+1\leq V+1$. Maka ruang tambahan
+pencarian komponen tetap $\T(V)$. Dengan penyimpanan graf:
+\begin{equation}
+S_{\mathrm{pencarian+graf}}=\T(V+E).
+\end{equation}
+Ketika seluruh data masukan dan hasil cleaning masih disimpan,
+batas ruang keseluruhan proses adalah $O(M+V+E)$ pada asumsi panjang
+rekaman terbatas. Ini membedakan ruang algoritma BFS dari ruang
+aplikasi yang juga menyimpan dataset.
+
+\newpage
+\section{Biaya cleaning dan pembentukan graf}
+
+\subsection{Pembacaan dan normalisasi koordinat}
+Misalkan $B$ adalah jumlah byte CSV dan $m_c$ adalah banyak pasangan
+koordinat restoran valid untuk kota $c$, dengan $\sum_c m_c\leq M$.
+Membaca CSV memerlukan $\T(B)$. Normalisasi string koordinat dan ID
+dapat dibatasi linear terhadap banyak karakter yang diproses.
+Pada rekaman berukuran terbatas, biaya tahap ini adalah $\T(M)$.
+
+\subsection{Median setiap kota pada \code{BacaDataset}}
+Untuk setiap kota, kode membuat daftar latitude dan longitude,
+lalu memanggil \code{median} dua kali. Fungsi itu menyalin daftar
+dan mengurutkannya dengan \code{sort.Float64s}. Batas biaya per kota:
+\begin{align}
+T_c &\leq a m_c+2\bigl(bm_c+d m_c\log(m_c+1)\bigr)\notag\\
+&=O\bigl(m_c+m_c\log(m_c+1)\bigr).
+\end{align}
+Pemeriksaan ulang seluruh baris dan validasi jarak memerlukan
+$O(M)$ operasi pada bilangan floating point berukuran tetap.
+\begin{align}
+T_{\mathrm{clean}}
+ &=O\!\left(B+M+\sum_c m_c\log(m_c+1)\right)\notag\\
+ &\leq O\bigl(B+M\log(M+1)\bigr). \label{eq:clean}
+\end{align}
+Batas bawahnya paling sedikit $\Omega(B)$ karena seluruh CSV dibaca.
+Persamaan~\eqref{eq:clean} merupakan batas atas umum; pengurutan pada
+masukan tertentu dapat lebih cepat daripada batas terburuknya.
+Asumsi biaya map secara harapan tetap berlaku pada pengelompokan kota.
+
+\subsection{Pembentukan adjacency list pada \code{BangunGraf}}
+Setiap satu dari $n$ pesanan melakukan dua pencarian atau penyisipan
+label simpul, satu pemeriksaan pasangan sisi, dan paling banyak dua
+append tetangga. Dengan biaya map harapan konstan dan append amortized,
+\begin{equation}
+T_{\mathrm{build}}(n)=\sum_{j=1}^{n}O(1)=\T(n)
+\quad\text{(harapan dan amortized)}.
+\end{equation}
+Map deduplikasi sisi menyimpan paling banyak $E$ pasangan dan map
+label menyimpan $V$ entri; ruang tahap pembangunan adalah $O(V+E)$.
+Jika panjang label tidak dibatasi, biaya hashing dan pembentukan
+string juga harus dimasukkan. Klaim $\T(n)$ di atas menyatakan model
+yang digunakan pada proyek, bukan jaminan worst case setiap operasi map.
+
+\subsection{Satu lintasan utama aplikasi}
+Untuk cleaning sekali, pembentukan graf sekali, dan satu penelusuran
+seluruh graf, diperoleh batas
+\begin{equation}
+T_{\mathrm{pipeline}}
+=O\bigl(B+M\log(M+1)+n+V+E\bigr).
+\end{equation}
+Ini belum mencakup pengulangan benchmark dan interaksi pengguna.
+Karena itu seluruh aplikasi tidak boleh diberi label $O(V+E)$
+tanpa menjelaskan bagian yang sedang diukur.
+
+\newpage
+\section{Hubungan dengan pengukuran waktu dalam Go}
+
+\subsection{Pekerjaan yang masuk timer}
+Graf dibangun sebelum timer dijalankan oleh fungsi \code{Bandingkan}.
+Timer mengukur fungsi \code{telusuriSemua}.
+Pekerjaannya mencakup inisialisasi larik jarak dan penelusuran semua
+komponen. Alokasi antrean atau urutan juga masuk pengukuran.
+\begin{equation}
+T_{\mathrm{terukur}}=T_{\mathrm{init}}+
+T_{\mathrm{scan\ sumber}}+\sum_iT_{\mathrm{BFS},i}
+=\T(V+E).
+\end{equation}
+Waktu pembacaan CSV, cleaning, pembentukan graf, pencetakan tabel,
+dan ekspor grafik tidak termasuk satu penelusuran yang dilaporkan.
+
+\subsection{Rata-rata per batch dan median lima sampel}
+Untuk algoritma $A$, misalkan batch terkalibrasi berisi $b_A$
+penelusuran. Sampel ke-$j$ dihitung sebagai
+\begin{equation}
+\bar t_{A,j}=\frac{t_{\mathrm{akhir},j}-t_{\mathrm{awal},j}}{b_A},
+\qquad j=1,\ldots,5.
+\end{equation}
+Waktu yang ditampilkan adalah
+\begin{equation}
+\widehat t_A=\operatorname{median}
+\{\bar t_{A,1},\ldots,\bar t_{A,5}\}.
+\end{equation}
+Nama fungsi \code{ukurRataRata} dengan demikian merangkum dua tahap:
+rata-rata di dalam setiap batch, lalu median dari lima batch.
+Kalibrasi menggandakan ukuran batch hingga mencapai target durasi
+20 ms atau batas batch yang ditentukan kode.
+
+Jika batch akhir $b=2^r$, jumlah pemanggilan kerja saat kalibrasi adalah
+\begin{equation}
+1+2+4+\cdots+b=2b-1.
+\end{equation}
+Dengan lima batch pengukuran, totalnya menjadi
+\begin{equation}
+(2b-1)+5b=7b-1.
+\end{equation}
+Ini menjelaskan mengapa lama menjalankan menu benchmark lebih besar
+daripada waktu satu BFS yang dilaporkan. Untuk $p$ ukuran graf,
+biaya pengukuran didominasi oleh
+\begin{equation}
+\sum_{j=1}^{p}\sum_{A\in\{I,R\}}
+O\bigl((7b_{A,j}-1)(V_j+E_j)\bigr).
+\end{equation}
+Graf dibangun sekali per ukuran; pemeriksaan kesamaan hasil,
+perhitungan kedalaman, dan ekspor menambah biaya di luar timer.
+
+\subsection{Menilai kesesuaian dengan teori}
+Ukuran graf $q=V+E$ dapat dipakai untuk membandingkan
+$\widehat t/q$. Nilai yang relatif stabil mendukung perilaku linear,
+tetapi beberapa titik waktu tidak membuktikan kelas asimtotik.
+Pembuktian kelas berasal dari frekuensi operasi dan rekurensi;
+pengukuran menunjukkan perilaku implementasi pada lingkungan uji.
+
+\newpage
+\section{Contoh perbandingan waktu yang sudah tersedia}
+\label{sec:pengukuran}
+
+Tabel berikut mengambil baris $n=9\,199$ dari berkas hasil Go.
+Ketiga berkas berada di direktori \code{outputs/go/}:
+\begin{itemize}
+\item \code{running\_time\_data.csv};
+\item \code{running\_time\_bintang.csv};
+\item \code{running\_time\_rantai.csv}.
+\end{itemize}
+Angka ini adalah hasil pengukuran
+yang telah tersimpan pada proyek, bukan waktu yang dihitung dari
+rumus satuan blok atau hasil pengukuran baru saat menyusun dokumen.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Skenario & $V$ & $E$ & $D$ & Iteratif ($\mu$s) & Rekursif ($\mu$s) \\
+\midrule
+Data nyata & $3\,824$ & $3\,439$ & $5$ & $178{,}524$ & $183{,}081$ \\
+Bintang & $9\,200$ & $9\,199$ & $3$ & $266{,}549$ & $258{,}371$ \\
+Rantai & $9\,200$ & $9\,199$ & $9\,201$ & $248{,}214$ & $403{,}017$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Definisikan rasio dan persentase perubahan waktu rekursif terhadap
+iteratif sebagai
+\begin{equation}
+\rho=\frac{\widehat t_R}{\widehat t_I},\qquad
+\Delta\%=100(\rho-1).
+\end{equation}
+Untuk data nyata:
+\begin{align*}
+\rho_{\mathrm{data}}&=\frac{183{,}081}{178{,}524}\approx1{,}0255,\\
+\Delta_{\mathrm{data}}&\approx2{,}55\%.
+\end{align*}
+Untuk bintang dan rantai:
+\begin{align*}
+\rho_{\mathrm{bintang}}&=\frac{258{,}371}{266{,}549}\approx0{,}9693,
+&\Delta_{\mathrm{bintang}}&\approx-3{,}07\%,\\
+\rho_{\mathrm{rantai}}&=\frac{403{,}017}{248{,}214}\approx1{,}6237,
+&\Delta_{\mathrm{rantai}}&\approx62{,}37\%.
+\end{align*}
+Pada sampel tersimpan ini, versi rekursif sedikit lebih cepat pada
+bintang dan lebih lambat pada rantai. Hasil tersebut konsisten dengan
+perbedaan biaya pengendalian dan stack, tetapi tidak mengisolasi
+kontribusi stack dari alokasi, kompilasi, cache, dan garbage collector.
+Kedua algoritma tetap memiliki kelas waktu yang sama.
+
+\subsection{Batas interpretasi hasil pengukuran}
+Nilai $n$ yang sama tidak selalu menghasilkan ukuran graf yang sama.
+Pada data nyata, banyak pesanan mengulangi sisi yang sudah ada.
+Pada bintang dan rantai sintetis, setiap unit $n$ menambah sisi baru.
+Perbandingan antaralgoritma pada graf yang sama bersifat langsung;
+perbandingan antarskenario harus menyertakan $V$, $E$, dan kedalaman.
+
+CSV menyimpan angka agregat, bukan semua sampel mentah atau rincian
+hardware. Oleh karena itu, persentase di atas hanya mendeskripsikan
+hasil yang tersedia. Simpan versi Go, spesifikasi mesin, ukuran input,
+dan sampel pengulangan ketika melakukan eksperimen untuk laporan akhir.
+
+\newpage
+\section{Ringkasan matematis dan penggunaan dalam laporan}
+
+\begin{center}
+\small
+\begin{tabular}{p{76mm}p{69mm}}
+\toprule
+Bagian yang dianalisis & Hasil \\
+\midrule
+Inti BFS iteratif, satu komponen & $\T(V_s+E_s)$ \\
+Inti BFS rekursif, satu komponen & $\T(V_s+E_s+L)=\T(V_s+E_s)$ \\
+Kueri dengan inisialisasi jarak seluruh graf & $\T(V+E_s)$ \\
+Seluruh komponen, iteratif atau rekursif & $\T(V+E)$ \\
+Ruang graf & $\T(V+E)$ \\
+Ruang tambahan kedua BFS & $\T(V)$, termasuk larik jarak \\
+Stack khusus versi rekursif & $O(L)$; bintang $O(1)$, rantai $O(n)$ \\
+Pembentukan graf dari $n$ pesanan & $\T(n)$, harapan dan amortized \\
+Cleaning dengan median melalui sorting & $O(B+M\log(M+1))$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Untuk penulisan analisis tugas besar, tetapkan dahulu apa yang dimaksud
+ukuran input. Tampilkan $n$ sebagai banyak pesanan serta $V,E$ sebagai
+ukuran graf yang terbentuk. Jelaskan bahwa kedua implementasi BFS
+mempunyai kelas waktu yang sama, kemudian gunakan data pengukuran
+untuk membahas perbedaan konstanta implementasi dan kedalaman rekursi.
+
+Pada kode rekursif, dua level tidak kosong pada bintang berarti tiga
+pemanggilan \code{bfsLevel}, dan $n+1$ level pada rantai berarti
+$n+2$ pemanggilan. Angka tambahan satu berasal dari kasus dasar.
+Gunakan definisi ini secara konsisten saat menjelaskan kolom kedalaman
+pada tabel program.
+
+\subsection*{Acuan kode dan data proyek}
+\begin{itemize}
+\item \code{go/graph.go}: representasi graf, kedua BFS, inisialisasi
+jarak, dan pencarian komponen.
+\item \code{go/data.go}: parsing CSV, normalisasi koordinat, median kota,
+dan penyaringan baris.
+\item \code{go/benchmark.go}: skenario graf, kalibrasi batch, median
+pengukuran, dan kedalaman rekursi.
+\item \code{outputs/cleaned\_deliveries.csv} dan
+\code{outputs/graph\_edges.csv}: pemeriksaan ulang ukuran graf dan contoh
+level \code{AGRRES07}.
+\item \code{outputs/go/running\_time\_*.csv}: sumber angka pengukuran
+pada Bagian~\ref{sec:pengukuran}.
+\end{itemize}
+
+\subsection*{Mengompilasi sumber LaTeX}
+Simpan sumber \LaTeX{} bersama subfolder \code{graf/} yang berisi
+tiga gambar PDF vektor. Data CSV dan berkas bibliografi eksternal tidak
+diperlukan untuk kompilasi. Jalankan dua kali dari folder sumber:
+\begin{small}
+\begin{verbatim}
+pdflatex -interaction=nonstopmode analisis_kompleksitas_bfs.tex
+pdflatex -interaction=nonstopmode analisis_kompleksitas_bfs.tex
+\end{verbatim}
+\end{small}
+Kompilasi kedua menyelesaikan nomor referensi silang dan sitasi.
+Gambar versi PNG dan pemetaan label simpul juga tersedia pada
+subfolder \code{graf/}. Visualisasi data dibangun dari
+\code{outputs/graph\_edges.csv}; contoh bintang dan rantai bersifat sintetis.
+
+\newpage
+\begin{thebibliography}{9}
+\bibitem{princeton}
+R. Sedgewick dan K. Wayne.
+\emph{Algorithms, 4th Edition: BreadthFirstPaths.java}, bagian 4.1,
+Princeton University.
+Implementasi BFS pada adjacency list dan keterangan batas waktu serta
+ruang. Diakses 24 September 2026.\\
+\texttt{https://algs4.cs.princeton.edu/41graph/}\\
+\texttt{BreadthFirstPaths.java.html}
+
+\bibitem{slices}
+A. Gerrand. \emph{Go Slices: usage and internals}.
+The Go Blog, 5 Januari 2011. Penjelasan slice, backing array, dan append.
+Diakses 24 September 2026.\\
+\texttt{https://go.dev/blog/slices-intro}
+
+\bibitem{kaggle}
+Willian Oliveira. \emph{Food Delivery Time}. Kaggle.
+Berkas lokal sumber: \code{Food\_Time new.csv}.\\
+\texttt{https://www.kaggle.com/datasets/}\\
+\texttt{willianoliveiragibin/food-delivery-time}
+
+\bibitem{tugas}
+\emph{Analisis Kompleksitas Algoritma: Deskripsi Tugas Besar,
+Semester Ganjil 2026/2027}. Dokumen perkuliahan yang diberikan,
+2 halaman. Ketentuan aplikasi iteratif dan rekursif, variasi ukuran
+input, tabel dan grafik running time, serta analisis perbandingan.
+\end{thebibliography}
+
+\vspace{8pt}
+\textbf{Catatan asal perhitungan.}
+Persamaan frekuensi blok, rekurensi per level, substitusi jumlah
+komponen, serta contoh numerik dalam dokumen ini diturunkan dari kode
+Go dan data proyek yang diperiksa. Referensi BFS dan slice digunakan
+sebagai landasan konsep; koefisien satuan blok adalah model eksplisit
+yang ditetapkan di dalam dokumen, bukan angka yang dikutip dari
+referensi atau hasil profiling mesin.
+
+\end{document}

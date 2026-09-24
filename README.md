@@ -80,3 +80,17 @@ Catatan pengukuran: resolusi `time.Now()` di Windows sekitar 0,5 ms. Karena itu 
 - `running_time_go.png`: grafik dari CSV hasil program Go.
 
 Membuka dan menjalankan ulang notebook memerlukan `pandas`, `matplotlib`, `numpy`, dan kernel Jupyter (`pip install ipykernel`).
+
+## Analisis kompleksitas (LaTeX)
+
+`laporan/analisis_kompleksitas.tex` berisi analisis kompleksitas untuk laporan: kompleksitas waktu dan ruang, kasus terbaik/terburuk/rata-rata, notasi asimtotik, analisis matematis algoritma iteratif, serta analisis algoritma rekursif dengan metode substitusi, homogen, non-homogen, dan perubahan peubah. `laporan/analisis_kompleksitas.pdf` adalah hasil kompilasinya.
+
+Kompilasi (dua kali agar daftar isi dan rujukan terisi):
+
+```powershell
+cd laporan
+pdflatex analisis_kompleksitas.tex
+pdflatex analisis_kompleksitas.tex
+```
+
+File ini hanya memakai paket standar yang sudah ada di MiKTeX komputer ini, sehingga tidak memunculkan dialog instalasi paket, dan juga bisa dikompilasi di Overleaf. Nama anggota masih berupa placeholder di baris `\author{...}`. Angka pada Tabel 9 diambil dari `outputs/go/running_time_*.csv`; jika program Go dijalankan ulang, perbarui angka tersebut.

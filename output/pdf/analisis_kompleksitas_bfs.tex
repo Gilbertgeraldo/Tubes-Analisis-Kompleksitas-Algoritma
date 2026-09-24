@@ -660,17 +660,16 @@ mempunyai $\T(V^2)$ sisi. Jadi sifat linear BFS merujuk pada
 \newpage
 \subsection{Visualisasi bintang dan rantai}
 \begin{center}
-\includegraphics[width=\linewidth]{graf_bintang_rantai.pdf}\par
+\includegraphics[width=.9\linewidth]{graf_bintang_rantai.pdf}\par
 \refstepcounter{figure}\label{fig:bintang-rantai}
 {\small\textbf{Gambar \thefigure.} Dua graf sintetis dengan $n=6$ sisi.
 Kotak menandai restoran, lingkaran menandai tujuan, dan S adalah sumber.
 Label L0--L6 menunjukkan level pada rantai.}
 \end{center}
 
-Jumlah simpul dan sisi sama, tetapi jumlah level tidak sama. Pada
-bintang, satu panggilan memproses sumber dan satu panggilan memproses
-enam tujuan. Pada rantai, tujuh level diproses secara berturut-turut.
-Keduanya masih menambahkan satu panggilan dengan frontier kosong.
+Untuk jumlah simpul dan sisi yang sama, bintang mempunyai dua level
+dan rantai mempunyai tujuh level. Kedua versi rekursif menambahkan
+satu panggilan dengan frontier kosong.
 \begin{center}
 \small
 \begin{tabular}{lrrrrrr}
@@ -682,29 +681,27 @@ Rantai & 7 & 6 & 7 & 8 & 100 & 136 \\
 \bottomrule
 \end{tabular}
 \end{center}
-Nilai bertanda bintang menggunakan model satuan blok sebelumnya,
-bukan waktu dalam mikrodetik. Kedua keluarga graf tetap memerlukan
-waktu $\T(n)$; kedalaman stack rekursifnya berbeda.
+Nilai bertanda bintang adalah satuan blok, bukan mikrodetik.
+Kedua keluarga graf memerlukan waktu $\T(n)$, tetapi kedalaman
+stack rekursifnya berbeda.
 
 \subsection{Visualisasi komponen terhubung}
 \begin{center}
-\includegraphics[width=\linewidth]{komponen_terhubung.pdf}\par
+\includegraphics[width=.9\linewidth]{komponen_terhubung.pdf}\par
 \refstepcounter{figure}\label{fig:komponen}
 {\small\textbf{Gambar \thefigure.} Tiga komponen utuh dari dataset.
 Warna membedakan komponen, bukan level BFS.
 Kotak adalah restoran dan lingkaran adalah tujuan.}
 \end{center}
 
-BFS dari \code{AGRRES07} hanya mengunjungi 10 simpul pada C1.
-Untuk menemukan C2 dan C3, penelusuran harus dimulai lagi dari simpul
-yang belum dikunjungi. Pada tiga komponen yang ditampilkan:
+BFS dari \code{AGRRES07} hanya mencapai 10 simpul pada C1.
+Komponen lain memerlukan sumber baru yang belum dikunjungi.
+Untuk tiga komponen yang ditampilkan:
 \[
 K'=3,\qquad V'=10+5+4=19,\qquad E'=10+4+3=17.
 \]
-Tanda prima membedakan ukuran contoh ini dari seluruh dataset, yang
-memiliki $K=388$, $V=3\,824$, dan $E=3\,439$.
-Satu pencarian tidak mencapai komponen lain karena tidak ada sisi
-penghubung antarkomponen.
+Ukuran contoh bertanda prima berbeda dari ukuran seluruh dataset:
+$K=388$, $V=3\,824$, dan $E=3\,439$.
 
 \newpage
 \section{Baris pesanan, kasus terbaik, dan kasus rata-rata}
