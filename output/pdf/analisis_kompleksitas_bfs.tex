@@ -1,6 +1,8 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath,amssymb,booktabs}
+\usepackage{graphicx}
+\graphicspath{{graf/}}
 \usepackage[margin=25mm,headheight=14pt,headsep=8mm]{geometry}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
@@ -553,6 +555,54 @@ Jika aplikasi membuat larik jarak baru, masih ada inisialisasi terhadap
 $3\,824$ simpul seluruh graf sebelum inti pencarian ini dijalankan.
 
 \newpage
+\subsection{Visualisasi level BFS pada data asli}
+
+\begin{center}
+\includegraphics[width=\linewidth]{bfs_agrres07.pdf}\par
+\refstepcounter{figure}\label{fig:bfs-agrres07}
+{\small\textbf{Gambar \thefigure.} Seluruh komponen \code{AGRRES07}.
+Warna menunjukkan level BFS dari sumber R07; semua 10 sisi ditampilkan.}
+\end{center}
+
+R07 adalah \code{AGRRES07} dan R08 adalah \code{AGRRES08}.
+Kotak menandai restoran, sedangkan lingkaran menandai tujuan delivery.
+Label D1--D8 dipersingkat agar terbaca; identitas aslinya adalah:
+\begin{center}
+\small
+\begin{tabular}{clrrc}
+\toprule
+Label & Kota & Latitude & Longitude & Level BFS \\
+\midrule
+D1 & AGR & 27.180934 & 78.064095 & 1 \\
+D2 & AGR & 27.190934 & 78.074095 & 1 \\
+D3 & AGR & 27.250934 & 78.134095 & 1 \\
+D4 & AGR & 27.270934 & 78.154095 & 1 \\
+D5 & AGR & 27.220934 & 78.104095 & 3 \\
+D6 & AGR & 27.240934 & 78.124095 & 3 \\
+D7 & AGR & 27.290934 & 78.174095 & 3 \\
+D8 & AGR & 27.300934 & 78.184095 & 3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Empat tujuan langsung berada pada level 1. R08 ditemukan pada level 2
+melalui tujuan bersama D2 atau D3. Empat tujuan tambahan berada pada
+level 3. Urutan simpul \emph{di dalam} satu level dapat mengikuti urutan
+adjacency; posisi vertikal pada gambar bukan urutan antrean yang wajib.
+\[
+V_s=1+4+1+4=10,\qquad
+E_s=4+2+4=10,\qquad L=4,\qquad D=5.
+\]
+Jumlah tujuan delivery terjangkau adalah $4+4=8$, sedangkan ukuran
+komponennya adalah 10 karena dua restoran juga dihitung sebagai simpul.
+Kedua implementasi BFS menghasilkan level yang sama pada graf ini.
+
+\textbf{Batas interpretasi.} Gambar adalah susunan topologis, bukan peta.
+Sisi berasal dari pasangan pengantaran yang teramati pada data bersih.
+Keterhubungan melalui tujuan bersama tidak membuktikan adanya rute jalan
+langsung atau layanan pengiriman operasional antartitik.
+
+\newpage
 \section{Kasus bintang, rantai, dan graf padat}
 
 \subsection{Graf bintang: kedalaman rekursi konstan}
@@ -606,6 +656,55 @@ bipartit: dengan $R$ restoran dan $Q$ tujuan, $V=R+Q$ serta
 $E\leq RQ\leq V^2/4$. Graf bipartit lengkap yang seimbang tetap dapat
 mempunyai $\T(V^2)$ sisi. Jadi sifat linear BFS merujuk pada
 \emph{ukuran representasi graf} $V+E$.
+
+\newpage
+\subsection{Visualisasi bintang dan rantai}
+\begin{center}
+\includegraphics[width=\linewidth]{graf_bintang_rantai.pdf}\par
+\refstepcounter{figure}\label{fig:bintang-rantai}
+{\small\textbf{Gambar \thefigure.} Dua graf sintetis dengan $n=6$ sisi.
+Kotak menandai restoran, lingkaran menandai tujuan, dan S adalah sumber.
+Label L0--L6 menunjukkan level pada rantai.}
+\end{center}
+
+Jumlah simpul dan sisi sama, tetapi jumlah level tidak sama. Pada
+bintang, satu panggilan memproses sumber dan satu panggilan memproses
+enam tujuan. Pada rantai, tujuh level diproses secara berturut-turut.
+Keduanya masih menambahkan satu panggilan dengan frontier kosong.
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Graf & $V$ & $E$ & $L$ & $D=L+1$ & $T_I^*$ & $T_R^*$ \\
+\midrule
+Bintang & 7 & 6 & 2 & 3 & 100 & 111 \\
+Rantai & 7 & 6 & 7 & 8 & 100 & 136 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Nilai bertanda bintang menggunakan model satuan blok sebelumnya,
+bukan waktu dalam mikrodetik. Kedua keluarga graf tetap memerlukan
+waktu $\T(n)$; kedalaman stack rekursifnya berbeda.
+
+\subsection{Visualisasi komponen terhubung}
+\begin{center}
+\includegraphics[width=\linewidth]{komponen_terhubung.pdf}\par
+\refstepcounter{figure}\label{fig:komponen}
+{\small\textbf{Gambar \thefigure.} Tiga komponen utuh dari dataset.
+Warna membedakan komponen, bukan level BFS.
+Kotak adalah restoran dan lingkaran adalah tujuan.}
+\end{center}
+
+BFS dari \code{AGRRES07} hanya mengunjungi 10 simpul pada C1.
+Untuk menemukan C2 dan C3, penelusuran harus dimulai lagi dari simpul
+yang belum dikunjungi. Pada tiga komponen yang ditampilkan:
+\[
+K'=3,\qquad V'=10+5+4=19,\qquad E'=10+4+3=17.
+\]
+Tanda prima membedakan ukuran contoh ini dari seluruh dataset, yang
+memiliki $K=388$, $V=3\,824$, dan $E=3\,439$.
+Satu pencarian tidak mencapai komponen lain karena tidak ada sisi
+penghubung antarkomponen.
 
 \newpage
 \section{Baris pesanan, kasus terbaik, dan kasus rata-rata}
@@ -939,8 +1038,9 @@ pada Bagian~\ref{sec:pengukuran}.
 \end{itemize}
 
 \subsection*{Mengompilasi sumber LaTeX}
-Dokumen ini tidak membutuhkan gambar, data CSV, atau berkas bibliografi
-eksternal untuk dikompilasi. Jalankan dua kali dari folder sumber:
+Simpan sumber \LaTeX{} bersama subfolder \code{graf/} yang berisi
+tiga gambar PDF vektor. Data CSV dan berkas bibliografi eksternal tidak
+diperlukan untuk kompilasi. Jalankan dua kali dari folder sumber:
 \begin{small}
 \begin{verbatim}
 pdflatex -interaction=nonstopmode analisis_kompleksitas_bfs.tex
@@ -948,6 +1048,9 @@ pdflatex -interaction=nonstopmode analisis_kompleksitas_bfs.tex
 \end{verbatim}
 \end{small}
 Kompilasi kedua menyelesaikan nomor referensi silang dan sitasi.
+Gambar versi PNG dan pemetaan label simpul juga tersedia pada
+subfolder \code{graf/}. Visualisasi data dibangun dari
+\code{outputs/graph\_edges.csv}; contoh bintang dan rantai bersifat sintetis.
 
 \newpage
 \begin{thebibliography}{9}
