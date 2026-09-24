@@ -1,0 +1,41 @@
+{
+  "source": "Food_Time new.csv",
+  "input_rows": 10000,
+  "retained_rows": 9199,
+  "excluded_rows": 801,
+  "exclusion_reasons": {
+    "invalid_delivery_coordinate": 801
+  },
+  "coordinate_statuses": {
+    "delivery_lat:decimal_corrected": 9136,
+    "delivery_lat:invalid": 801,
+    "delivery_lat:original": 63,
+    "delivery_lon:decimal_corrected": 9169,
+    "delivery_lon:invalid": 801,
+    "delivery_lon:original": 30,
+    "restaurant_lat:decimal_corrected": 9026,
+    "restaurant_lat:missing_zero": 801,
+    "restaurant_lat:original": 63,
+    "restaurant_lat:sign_and_decimal_corrected": 110,
+    "restaurant_lon:decimal_corrected": 9128,
+    "restaurant_lon:missing_zero": 801,
+    "restaurant_lon:original": 30,
+    "restaurant_lon:sign_and_decimal_corrected": 41
+  },
+  "missing_distance_in_retained_rows": 119,
+  "repeated_source_id_groups": 5,
+  "distance_crosscheck": {
+    "comparable_rows": 9080,
+    "median_straight_line_km": 9.19,
+    "median_source_distance_km": 13.4,
+    "straight_line_exceeds_source_by_over_5_km": 0
+  },
+  "city_validation_radius_km": 100,
+  "notes": [
+    "Restaurant coordinates equal to 0,0 are treated as missing; restaurant IDs still identify those routes.",
+    "ID is retained as source text and is not used as a unique graph key.",
+    "Coordinates with multiple decimal points are reconstructed and checked against Indian coordinate bounds and city centers.",
+    "Negative coordinate signs are removed when the resulting point falls within India's coordinate bounds.",
+    "Distance (km) and TARGET are not used to decide graph reachability."
+  ]
+}

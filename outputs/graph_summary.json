@@ -1,0 +1,19 @@
+{
+  "vertices": 3824,
+  "restaurants": 390,
+  "delivery_points": 3434,
+  "edges": 3439,
+  "components": 388,
+  "largest_component": {
+    "component_id": 46,
+    "vertices": 13,
+    "restaurants": 1,
+    "delivery_points": 12
+  },
+  "selected_restaurant": "AGRRES07",
+  "selected_component_id": 302,
+  "direct_delivery_points": 4,
+  "reachable_delivery_points": 8,
+  "definition": "An undirected edge connects a restaurant ID to a destination coordinate when at least one retained order records that route. BFS reaches destinations through shared points and other restaurant nodes; this is observed-route connectivity, not road-network access or a delivery-time guarantee.",
+  "complexity": "BFS and the all-components traversal each take O(V + E) time and O(V + E) graph storage."
+}

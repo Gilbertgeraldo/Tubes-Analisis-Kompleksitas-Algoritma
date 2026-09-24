@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 480" width="820" height="480" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#fcfcfb"/>
+<text x="78" y="34" font-size="18" font-weight="600" fill="#0b0b0b">Running time BFS iteratif vs rekursif</text>
+<text x="78" y="56" font-size="13" fill="#52514e">Graf bintang (kasus terbaik rekursi) · 1 restoran ke n tujuan; kedalaman rekursi 2</text>
+<line x1="78.0" y1="74" x2="100.0" y2="74" stroke="#2a78d6" stroke-width="2"/><circle cx="89.0" cy="74" r="4" fill="#2a78d6"/><text x="108.0" y="78" font-size="12" fill="#52514e">Iteratif (antrean)</text>
+<line x1="248.0" y1="74" x2="270.0" y2="74" stroke="#eb6834" stroke-width="2"/><circle cx="259.0" cy="74" r="4" fill="#eb6834"/><text x="278.0" y="78" font-size="12" fill="#52514e">Rekursif (per level)</text>
+<line x1="78" y1="418.0" x2="702" y2="418.0" stroke="#e4e3de" stroke-width="1"/><text x="70" y="422.0" font-size="11" fill="#52514e" text-anchor="end">0</text>
+<line x1="78" y1="309.3" x2="702" y2="309.3" stroke="#e4e3de" stroke-width="1"/><text x="70" y="313.3" font-size="11" fill="#52514e" text-anchor="end">100</text>
+<line x1="78" y1="200.7" x2="702" y2="200.7" stroke="#e4e3de" stroke-width="1"/><text x="70" y="204.7" font-size="11" fill="#52514e" text-anchor="end">200</text>
+<line x1="78" y1="92.0" x2="702" y2="92.0" stroke="#e4e3de" stroke-width="1"/><text x="70" y="96.0" font-size="11" fill="#52514e" text-anchor="end">300</text>
+<line x1="78.0" y1="418" x2="78.0" y2="423" stroke="#52514e"/><text x="78.0" y="437" font-size="11" fill="#52514e" text-anchor="middle">0</text>
+<line x1="202.8" y1="418" x2="202.8" y2="423" stroke="#52514e"/><text x="202.8" y="437" font-size="11" fill="#52514e" text-anchor="middle">2k</text>
+<line x1="327.6" y1="418" x2="327.6" y2="423" stroke="#52514e"/><text x="327.6" y="437" font-size="11" fill="#52514e" text-anchor="middle">4k</text>
+<line x1="452.4" y1="418" x2="452.4" y2="423" stroke="#52514e"/><text x="452.4" y="437" font-size="11" fill="#52514e" text-anchor="middle">6k</text>
+<line x1="577.2" y1="418" x2="577.2" y2="423" stroke="#52514e"/><text x="577.2" y="437" font-size="11" fill="#52514e" text-anchor="middle">8k</text>
+<line x1="702.0" y1="418" x2="702.0" y2="423" stroke="#52514e"/><text x="702.0" y="437" font-size="11" fill="#52514e" text-anchor="middle">10k</text>
+<line x1="78" y1="418" x2="702" y2="418" stroke="#52514e"/>
+<text x="390.0" y="462" font-size="12" fill="#52514e" text-anchor="middle">Input size n</text>
+<text transform="translate(22 255.0) rotate(-90)" font-size="12" fill="#52514e" text-anchor="middle">Running time (µs)</text>
+<polyline points="78.1,417.9 78.6,416.9 79.2,415.9 81.1,413.4 84.2,400.9 90.5,404.0 109.2,398.1 140.4,389.5 202.8,354.7 327.6,285.0 452.4,238.3 577.2,160.0 652.0,109.5" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.1" cy="417.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 1 (V=2, E=1): 0.137 µs</title></circle>
+<circle cx="78.6" cy="416.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 10 (V=11, E=10): 1.02 µs</title></circle>
+<circle cx="79.2" cy="415.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 20 (V=21, E=20): 1.89 µs</title></circle>
+<circle cx="81.1" cy="413.4" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 50 (V=51, E=50): 4.24 µs</title></circle>
+<circle cx="84.2" cy="400.9" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 100 (V=101, E=100): 15.74 µs</title></circle>
+<circle cx="90.5" cy="404.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 200 (V=201, E=200): 12.93 µs</title></circle>
+<circle cx="109.2" cy="398.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 500 (V=501, E=500): 18.29 µs</title></circle>
+<circle cx="140.4" cy="389.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 1000 (V=1001, E=1000): 26.2 µs</title></circle>
+<circle cx="202.8" cy="354.7" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 2000 (V=2001, E=2000): 58.23 µs</title></circle>
+<circle cx="327.6" cy="285.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 4000 (V=4001, E=4000): 122.4 µs</title></circle>
+<circle cx="452.4" cy="238.3" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 6000 (V=6001, E=6000): 165.36 µs</title></circle>
+<circle cx="577.2" cy="160.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 8000 (V=8001, E=8000): 237.46 µs</title></circle>
+<circle cx="652.0" cy="109.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"><title>Iteratif · n = 9199 (V=9200, E=9199): 283.88 µs</title></circle>
+<polyline points="78.1,417.7 78.6,416.9 79.2,416.3 81.1,413.3 84.2,410.9 90.5,405.9 109.2,405.3 140.4,392.6 202.8,362.7 327.6,288.1 452.4,260.1 577.2,195.3 652.0,102.4" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.1" cy="417.7" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 1 (V=2, E=1): 0.247 µs</title></circle>
+<circle cx="78.6" cy="416.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 10 (V=11, E=10): 0.985 µs</title></circle>
+<circle cx="79.2" cy="416.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 20 (V=21, E=20): 1.59 µs</title></circle>
+<circle cx="81.1" cy="413.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 50 (V=51, E=50): 4.29 µs</title></circle>
+<circle cx="84.2" cy="410.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 100 (V=101, E=100): 6.57 µs</title></circle>
+<circle cx="90.5" cy="405.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 200 (V=201, E=200): 11.1 µs</title></circle>
+<circle cx="109.2" cy="405.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 500 (V=501, E=500): 11.7 µs</title></circle>
+<circle cx="140.4" cy="392.6" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 1000 (V=1001, E=1000): 23.41 µs</title></circle>
+<circle cx="202.8" cy="362.7" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 2000 (V=2001, E=2000): 50.91 µs</title></circle>
+<circle cx="327.6" cy="288.1" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 4000 (V=4001, E=4000): 119.53 µs</title></circle>
+<circle cx="452.4" cy="260.1" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 6000 (V=6001, E=6000): 145.3 µs</title></circle>
+<circle cx="577.2" cy="195.3" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 8000 (V=8001, E=8000): 204.97 µs</title></circle>
+<circle cx="652.0" cy="102.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"><title>Rekursif · n = 9199 (V=9200, E=9199): 290.43 µs</title></circle>
+<text x="662.0" y="118.0" font-size="12" font-weight="600" fill="#0b0b0b">Iteratif</text>
+<text x="662.0" y="102.0" font-size="12" font-weight="600" fill="#0b0b0b">Rekursif</text>
+</svg>
