@@ -54,12 +54,12 @@ func daftarSkenario(ds *Dataset) []Skenario {
 		},
 		{
 			Kode: "bintang", Nama: "Graf bintang (kasus terbaik rekursi)",
-			Catatan: "1 restoran ke n tujuan; kedalaman rekursi 2",
+			Catatan: "1 restoran ke n tujuan; kedalaman rekursi 3",
 			Bangun:  func(n int) (*Graf, int) { return GrafBintang(n), n },
 		},
 		{
 			Kode: "rantai", Nama: "Graf rantai (kasus terburuk rekursi)",
-			Catatan: "n sisi berurutan; kedalaman rekursi n+1",
+			Catatan: "n sisi berurutan; kedalaman rekursi n+2",
 			Bangun:  func(n int) (*Graf, int) { return GrafRantai(n), n },
 		},
 	}

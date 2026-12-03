@@ -1,0 +1,317 @@
+% =====================================================================
+%  LAMPIRAN (penomoran LAMPIRAN A, B, ... diatur oleh \mulailampiran)
+% =====================================================================
+
+% ---------------------------------------------------------------------
+\chapter{Kode Sumber Utama}\label{lamp:kode}
+% ---------------------------------------------------------------------
+
+Lampiran ini memuat bagian kode yang dianalisis pada Bab~\ref{bab:analisis} dan dipakai
+untuk pengukuran pada Bab~\ref{bab:hasil}. Kode Go diambil langsung dari berkas program,
+dan nomor barisnya sama dengan nomor baris pada berkas. Kode lengkap ada di folder
+\texttt{go/} dan di notebook \path|bfs_iteratif_vs_rekursif.ipynb|.
+
+\section{Pembentukan graf}
+
+\lstinputlisting[language=Go,firstline=48,lastline=62,firstnumber=48,
+  caption={Pembentukan graf dari baris pesanan (\texttt{go/graph.go})},
+  label={kode:bangun}]{../go/graph.go}
+
+\section{BFS iteratif dan BFS rekursif}
+
+\lstinputlisting[language=Go,firstline=93,lastline=120,firstnumber=93,
+  caption={BFS iteratif (Algoritma~\ref{alg:iter}) dan pembuka BFS rekursif
+  (Algoritma~\ref{alg:rek}) (\texttt{go/graph.go})},
+  label={kode:bfs}]{../go/graph.go}
+
+Dua simbol matematika pada komentar baris 125 dan 127 ditulis ulang dalam ASCII
+(\texttt{sum} dan \texttt{<=}) agar dapat dicetak; isi kodenya tidak berubah.
+
+\begin{lstlisting}[language=Go,firstnumber=122,
+  caption={Pemrosesan satu level BFS secara rekursif (Algoritma~\ref{alg:level})
+  (\texttt{go/graph.go})},label={kode:level}]
+// bfsLevel memproses frontier urutan[mulai:] lalu memanggil dirinya sendiri
+// untuk level berikutnya. Basis: frontier kosong.
+//
+// T(F_k) = sum deg(u) untuk u di F_k + T(F_{k+1}), dengan F_k level ke-k.
+// Karena setiap simpul hanya muncul di satu level, jumlahnya O(V + E),
+// ditambah O(L) pemanggilan dengan L = banyak level (<= V).
+func bfsLevel(g *Graf, urutan []int, mulai int, jarak []int) []int {
+    akhir := len(urutan)
+    if mulai == akhir {
+        return urutan
+    }
+    for _, u := range urutan[mulai:akhir] {
+        for _, v := range g.Adj[u] {
+            if jarak[v] < 0 {
+                jarak[v] = jarak[u] + 1
+                urutan = append(urutan, v)
+            }
+        }
+    }
+    return bfsLevel(g, urutan, akhir, jarak)
+}
+\end{lstlisting}
+
+\section{Penelusuran seluruh graf}
+
+\lstinputlisting[language=Go,firstline=144,lastline=197,firstnumber=144,
+  caption={Inisialisasi jarak, perhitungan komponen, dan penelusuran seluruh graf
+  (Algoritma~\ref{alg:semua}) (\texttt{go/graph.go})},
+  label={kode:semua}]{../go/graph.go}
+
+\section{Pengukuran running time}
+
+\lstinputlisting[language=Go,firstline=68,lastline=148,firstnumber=68,
+  caption={Kalibrasi batch, median lima sampel, perhitungan kedalaman, pemeriksaan
+  kesamaan hasil, dan perulangan pengukuran (\texttt{go/benchmark.go})},
+  label={kode:ukur}]{../go/benchmark.go}
+
+\section{Versi Python}
+
+Fungsi berikut berasal dari notebook dan dipakai untuk pengukuran Python
+(Subbab~\ref{sec:python-go}). Strukturnya sama dengan versi Go.
+
+\begin{lstlisting}[language=Python,
+  caption={BFS iteratif, BFS rekursif per level, dan penelusuran seluruh graf (Python)},
+  label={kode:python}]
+def bfs_iteratif(g, awal, jarak):
+    jarak[awal] = 0
+    antrean = [awal]
+    kepala = 0
+    while kepala < len(antrean):
+        u = antrean[kepala]
+        kepala += 1
+        for v in g.adj[u]:
+            if jarak[v] < 0:
+                jarak[v] = jarak[u] + 1
+                antrean.append(v)
+    return antrean
+
+
+def bfs_rekursif(g, awal, jarak):
+    jarak[awal] = 0
+    return _bfs_level(g, [awal], 0, jarak)
+
+
+def _bfs_level(g, urutan, mulai, jarak):
+    akhir = len(urutan)
+    if mulai == akhir:                      # basis: frontier kosong
+        return urutan
+    for i in range(mulai, akhir):           # proses frontier level ini
+        u = urutan[i]
+        for v in g.adj[u]:
+            if jarak[v] < 0:
+                jarak[v] = jarak[u] + 1
+                urutan.append(v)
+    return _bfs_level(g, urutan, akhir, jarak)   # rekursi ke level berikutnya
+
+
+def telusuri_semua(g, bfs):
+    # Menjalankan BFS dari setiap simpul yang belum dikunjungi: O(V + E).
+    jarak = [-1] * g.V
+    komponen = 0
+    for v in range(g.V):
+        if jarak[v] < 0:
+            bfs(g, v, jarak)
+            komponen += 1
+    return komponen
+\end{lstlisting}
+
+% ---------------------------------------------------------------------
+\chapter{Data Pengukuran Python}\label{lamp:python}
+% ---------------------------------------------------------------------
+
+Tabel berikut memuat seluruh hasil pengukuran implementasi Python dari berkas
+\path|outputs/running_time_python.csv|. Setiap nilai adalah median lima sampel satu
+penelusuran seluruh graf, dalam mikrodetik (Subbab~\ref{sec:lingkungan}).
+
+{\footnotesize\setstretch{1.0}\renewcommand{\arraystretch}{1.05}
+\begin{longtable}{@{}lrrrrrrr@{}}
+\caption{Hasil pengukuran Python untuk ketiga skenario.}\label{tab:python-lengkap}\\
+\toprule
+Skenario & $n$ & $\nV$ & $\nE$ & $K$ & $\Tit$ ($\mu$s) & $\Trek$ ($\mu$s) & $\Trek/\Tit$ \\
+\midrule
+\endfirsthead
+\multicolumn{8}{@{}l}{\textit{Tabel~\thetable{} (lanjutan)}}\\
+\toprule
+Skenario & $n$ & $\nV$ & $\nE$ & $K$ & $\Tit$ ($\mu$s) & $\Trek$ ($\mu$s) & $\Trek/\Tit$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Data asli & 1 & 2 & 1 & 3 & 1{,}76 & 3{,}38 & 1{,}92 \\
+ & 10 & 20 & 10 & 3 & 11{,}5 & 16{,}6 & 1{,}44 \\
+ & 20 & 39 & 20 & 3 & 21{,}6 & 39{,}7 & 1{,}84 \\
+ & 50 & 94 & 49 & 3 & 53{,}6 & 76{,}3 & 1{,}42 \\
+ & 100 & 181 & 95 & 3 & 124{,}8 & 192{,}8 & 1{,}54 \\
+ & 200 & 321 & 180 & 3 & 231{,}7 & 267{,}7 & 1{,}16 \\
+ & 500 & 629 & 396 & 3 & 495{,}9 & 626{,}2 & 1{,}26 \\
+ & 1000 & 998 & 698 & 3 & 600{,}0 & 798{,}5 & 1{,}33 \\
+ & 2000 & 1392 & 1048 & 5 & 927{,}7 & 1208{,}7 & 1{,}30 \\
+ & 4000 & 2234 & 1856 & 5 & 1516{,}9 & 1485{,}0 & 0{,}98 \\
+ & 6000 & 2872 & 2489 & 5 & 1788{,}3 & 1570{,}3 & 0{,}88 \\
+ & 8000 & 3516 & 3131 & 5 & 1967{,}4 & 2008{,}1 & 1{,}02 \\
+ & 9199 & 3824 & 3439 & 5 & 2627{,}8 & 2607{,}0 & 0{,}99 \\
+\midrule
+Bintang & 1 & 2 & 1 & 3 & 1{,}75 & 2{,}21 & 1{,}26 \\
+ & 10 & 11 & 10 & 3 & 6{,}05 & 5{,}49 & 0{,}91 \\
+ & 20 & 21 & 20 & 3 & 10{,}3 & 9{,}71 & 0{,}95 \\
+ & 50 & 51 & 50 & 3 & 25{,}3 & 21{,}3 & 0{,}84 \\
+ & 100 & 101 & 100 & 3 & 46{,}4 & 41{,}1 & 0{,}88 \\
+ & 200 & 201 & 200 & 3 & 94{,}3 & 83{,}5 & 0{,}89 \\
+ & 500 & 501 & 500 & 3 & 256{,}1 & 277{,}8 & 1{,}08 \\
+ & 1000 & 1001 & 1000 & 3 & 517{,}5 & 687{,}0 & 1{,}33 \\
+ & 2000 & 2001 & 2000 & 3 & 1166{,}6 & 859{,}4 & 0{,}74 \\
+ & 4000 & 4001 & 4000 & 3 & 1950{,}0 & 1686{,}8 & 0{,}87 \\
+ & 6000 & 6001 & 6000 & 3 & 3650{,}0 & 2469{,}3 & 0{,}68 \\
+ & 8000 & 8001 & 8000 & 3 & 3840{,}7 & 3234{,}9 & 0{,}84 \\
+ & 9199 & 9200 & 9199 & 3 & 5200{,}9 & 4420{,}1 & 0{,}85 \\
+\midrule
+Rantai & 1 & 2 & 1 & 3 & 1{,}58 & 2{,}43 & 1{,}54 \\
+ & 10 & 11 & 10 & 12 & 5{,}74 & 7{,}96 & 1{,}39 \\
+ & 20 & 21 & 20 & 22 & 13{,}8 & 19{,}3 & 1{,}40 \\
+ & 50 & 51 & 50 & 52 & 24{,}6 & 42{,}8 & 1{,}74 \\
+ & 100 & 101 & 100 & 102 & 58{,}0 & 127{,}3 & 2{,}19 \\
+ & 200 & 201 & 200 & 202 & 87{,}0 & 171{,}9 & 1{,}98 \\
+ & 500 & 501 & 500 & 502 & 234{,}7 & 454{,}9 & 1{,}94 \\
+ & 1000 & 1001 & 1000 & 1002 & 679{,}5 & 1056{,}8 & 1{,}56 \\
+ & 2000 & 2001 & 2000 & 2002 & 1470{,}2 & 2724{,}5 & 1{,}85 \\
+ & 4000 & 4001 & 4000 & 4002 & 2481{,}0 & 4473{,}6 & 1{,}80 \\
+ & 6000 & 6001 & 6000 & 6002 & 3246{,}1 & 7323{,}3 & 2{,}26 \\
+ & 8000 & 8001 & 8000 & 8002 & 4752{,}4 & 10380{,}6 & 2{,}18 \\
+ & 9199 & 9200 & 9199 & 9201 & 5247{,}2 & 10565{,}7 & 2{,}01 \\
+\end{longtable}
+}
+
+% ---------------------------------------------------------------------
+\chapter{Cara Menjalankan Program}\label{lamp:cara}
+% ---------------------------------------------------------------------
+
+Semua perintah dijalankan dari folder utama proyek (\texttt{TUBES}) kecuali disebutkan
+lain. Program membaca berkas lokal \texttt{Food\_Time new.csv} dan tidak mengunduh apa pun.
+
+\section{Persyaratan}
+\begin{itemize}[nosep]
+  \item Python 3.9 atau lebih baru untuk \texttt{delivery\_graph.py} (tanpa paket
+        tambahan). Notebook dan skrip gambar memerlukan \texttt{pandas}, \texttt{numpy},
+        \texttt{matplotlib}, dan kernel Jupyter (\texttt{pip install ipykernel}).
+  \item Go 1.22 atau lebih baru, tanpa paket tambahan.
+  \item pdf\LaTeX{} (MiKTeX atau TeX Live) atau Overleaf untuk mengompilasi laporan.
+\end{itemize}
+
+\section{Program Python}
+\begin{lstlisting}[numbers=none]
+python delivery_graph.py                         # restoran bawaan (AGRRES07)
+python delivery_graph.py --restaurant CHENRES12  # restoran tertentu
+python -m unittest -v                            # pengujian Python
+\end{lstlisting}
+Hasilnya ditulis ke folder \texttt{outputs/}:
+\begin{itemize}[nosep]
+  \item \path|cleaning_report.json|: jumlah baris, koreksi koordinat, dan alasan pengecualian;
+  \item \path|cleaned_deliveries.csv| dan \path|excluded_rows.csv|: baris yang dipakai dan
+        yang dikeluarkan;
+  \item \path|graph_edges.csv|, \path|graph_summary.json|, dan \path|components.csv|: sisi,
+        ringkasan graf, dan ukuran komponen;
+  \item \path|restaurant_reachability.csv| dan \path|reachable_deliveries.csv|: jangkauan
+        setiap restoran dan daftar tujuan restoran terpilih.
+\end{itemize}
+
+\section{Aplikasi Go}
+\begin{lstlisting}[numbers=none]
+go run ./go          # menjalankan aplikasi menu
+go test ./go/...     # menjalankan pengujian Go
+\end{lstlisting}
+Perintah \texttt{go run go\textbackslash main.go} \emph{tidak} boleh dipakai karena hanya
+mengompilasi \texttt{main.go}, sehingga fungsi di berkas lain tidak terbaca dan muncul
+galat \texttt{undefined: BacaDataset}. Berkas \texttt{go.work} di folder utama yang membuat
+\texttt{go run ./go} dapat dijalankan dari folder tersebut. Menu aplikasi dijelaskan pada
+Subbab~\ref{sec:implementasi}. Untuk mengulang pengukuran Bab~\ref{bab:hasil}, pilih menu~3,
+lalu skenario~4 (semua skenario), dan tekan Enter untuk memakai 13 ukuran bawaan.
+
+\section{Notebook, gambar, dan laporan}
+\begin{lstlisting}[numbers=none]
+# notebook: buka bfs_iteratif_vs_rekursif.ipynb lalu jalankan semua sel
+python laporan/gambar/buat_gambar.py   # membuat ulang semua gambar laporan
+cd laporan
+pdflatex analisis_kompleksitas_v2.tex  # jalankan 3 kali (daftar isi dan rujukan)
+pdflatex ex.tex                        # dokumen pendamping, jalankan 2 kali
+\end{lstlisting}
+Jika program Go atau notebook dijalankan ulang, angka pada Tabel~\ref{tab:ukur-data}
+sampai~\ref{tab:ukur-rantai} dan Tabel~\ref{tab:python-lengkap} perlu diperbarui, lalu
+gambar dibuat ulang dengan skrip di atas.
+
+% ---------------------------------------------------------------------
+\chapter{Pembagian Tugas Anggota}\label{lamp:tugas}
+% ---------------------------------------------------------------------
+
+Tabel berikut diisi oleh kelompok. Bagian bertanda \textit{[isi]} perlu dilengkapi.
+
+\begin{table}[!htbp]
+\centering
+\caption{Pembagian tugas anggota kelompok.}\label{tab:tugas}
+\begin{tabularx}{\linewidth}{@{}clYc@{}}
+\toprule
+No & Nama / NIM & Tugas utama & Kontribusi \\
+\midrule
+1 & \makecell[l]{\anggotaSatu\\\nimSatu} & \textit{[isi tugas anggota 1]} & \textit{[isi]}\,\% \\
+2 & \makecell[l]{\anggotaDua\\\nimDua}   & \textit{[isi tugas anggota 2]} & \textit{[isi]}\,\% \\
+3 & \makecell[l]{\anggotaTiga\\\nimTiga} & \textit{[isi tugas anggota 3]} & \textit{[isi]}\,\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Daftar pekerjaan dan penanggung jawabnya.}\label{tab:pekerjaan}
+\begin{tabularx}{\linewidth}{@{}clY@{}}
+\toprule
+No & Pekerjaan & Penanggung jawab \\
+\midrule
+1 & Pembersihan data dan pemodelan graf (Bab~III) & \textit{[isi nama]} \\
+2 & Implementasi aplikasi Go dan pengujian otomatis & \textit{[isi nama]} \\
+3 & Implementasi Python dan notebook pengukuran & \textit{[isi nama]} \\
+4 & Analisis kompleksitas dan relasi rekurens (Bab~II dan~IV) & \textit{[isi nama]} \\
+5 & Pengukuran \emph{running time} dan visualisasi (Bab~V) & \textit{[isi nama]} \\
+6 & Penulisan laporan dan dokumen pendamping & \textit{[isi nama]} \\
+7 & Penyusunan bahan presentasi & \textit{[isi nama]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\chapter{Struktur Folder Proyek dan Dokumen Pendamping}\label{lamp:struktur}
+% ---------------------------------------------------------------------
+
+\section{Struktur folder}
+
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\small]
+TUBES/
+|-- Food_Time new.csv                 dataset (10000 baris, tidak diubah)
+|-- delivery_graph.py                 pembersihan data, graf, dan BFS (Python)
+|-- test_delivery_graph.py            pengujian otomatis Python
+|-- bfs_iteratif_vs_rekursif.ipynb    implementasi dan pengukuran Python
+|-- go.work                           workspace Go untuk "go run ./go"
+|-- go/                               aplikasi Go: main.go, data.go, graph.go,
+|                                     benchmark.go, svg.go, bfs_test.go
+|-- outputs/                          keluaran program (CSV dan JSON)
+|   |-- go/                           running_time_*.csv dan grafik_*.svg (Go)
+|   `-- grafik/                       grafik dari notebook
+|-- output/pdf/                       arsip dokumen dan gambar analisis sebelumnya
+`-- laporan/
+    |-- analisis_kompleksitas.tex     laporan versi 1 (analisis matematis)
+    |-- analisis_kompleksitas_v2.tex  laporan ini (versi 2)
+    |-- bab/                          isi setiap bab dan lampiran
+    |-- gambar/                       gambar laporan dan buat_gambar.py
+    `-- ex.tex                        dokumen pendamping (penurunan rumus)
+\end{lstlisting}
+
+\section{Dokumen pendamping}
+
+Dokumen \texttt{laporan/ex.pdf} (sumber \texttt{laporan/ex.tex}) berjudul
+\emph{Penjelasan dan Penurunan Rumus}. Dokumen ini menjelaskan setiap rumus pada
+Bab~\ref{bab:analisis} dan Bab~\ref{bab:hasil} langkah demi langkah: arti setiap simbol,
+penurunan aljabar tanpa langkah yang dilewati, dan contoh perhitungan dengan angka dari
+data proyek. Dokumen ini disarankan sebagai bahan belajar dan persiapan presentasi.
+Laporan versi 1 (\texttt{laporan/analisis\_kompleksitas.pdf}) tetap disimpan sebagai arsip
+analisis matematis awal.

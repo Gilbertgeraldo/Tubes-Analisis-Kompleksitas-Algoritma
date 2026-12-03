@@ -1,0 +1,505 @@
+% =====================================================================
+%  BAB II  LANDASAN TEORI
+% =====================================================================
+\chapter{Landasan Teori}\label{bab:teori}
+
+Bab ini merangkum konsep dan alat matematis yang dipakai di seluruh laporan: graf dan
+representasinya, algoritma \emph{Breadth-First Search} (BFS) dalam bentuk iteratif dan
+rekursif, kompleksitas waktu dan ruang, notasi asimtotik, serta langkah-langkah analisis
+algoritma non-rekursif dan rekursif beserta empat metode penyelesaian relasi rekurens. Isi bab
+ini sengaja dibatasi pada definisi, teorema, dan contoh umum. Penerapannya pada BFS untuk
+studi kasus \textit{Food Delivery Time} dibahas di Bab~\ref{bab:analisis}.
+
+% =====================================================================
+\section{Graf}\label{sec:graf}
+% =====================================================================
+
+\begin{definisi}[Graf tidak berarah]\label{def:graf}
+Graf tidak berarah adalah pasangan $G=(V,E)$ dengan $V$ himpunan berhingga \emph{simpul}
+(\emph{vertex}) dan $E$ himpunan \emph{sisi} (\emph{edge}), yaitu pasangan tidak terurut
+$\{u,w\}$ dengan $u,w\in V$ dan $u\ne w$. Simpul $u$ dan $w$ \emph{bertetangga} jika
+$\{u,w\}\in E$. Banyak simpul dan banyak sisi ditulis $\nV$ dan $\nE$~\cite{rosen}.
+\end{definisi}
+
+\begin{definisi}[Derajat, lintasan, jarak, komponen, dan eksentrisitas]\label{def:graf-dasar}
+Misalkan $G=(V,E)$ graf tidak berarah.
+\begin{enumerate}[label=(\alph*),nosep]
+  \item \emph{Derajat} $\deg(u)$ adalah banyak tetangga simpul $u$, dan
+        $\Delta=\max_{u\in V}\deg(u)$ adalah derajat maksimum.
+  \item \emph{Lintasan} sepanjang $k$ adalah barisan simpul berbeda $v_0,v_1,\dots,v_k$
+        dengan $\{v_{i-1},v_i\}\in E$ untuk $1\le i\le k$.
+  \item \emph{Jarak} $\delta(s,v)$ adalah panjang lintasan terpendek dari $s$ ke $v$, atau
+        $\infty$ jika lintasan itu tidak ada. Panjang diukur dalam banyak sisi, bukan dalam
+        kilometer atau menit.
+  \item \emph{Komponen terhubung} adalah himpunan maksimal simpul yang setiap pasangnya
+        dihubungkan oleh suatu lintasan. Komponen yang memuat $s$ ditulis $G_s=(V_s,E_s)$, dan
+        banyak komponen ditulis $q$. Komponen-komponen membagi habis $V$, dan setiap sisi
+        berada di tepat satu komponen.
+  \item \emph{Eksentrisitas} $\ecc(s)=\max_{v\in V_s}\delta(s,v)$ adalah jarak terjauh dari
+        $s$ ke simpul lain di komponennya.
+\end{enumerate}
+\end{definisi}
+
+\begin{definisi}[Graf bipartit]\label{def:bipartit}
+Graf $G=(V,E)$ disebut \emph{bipartit} jika $V$ dapat dipartisi menjadi dua himpunan lepas
+$A$ dan $B$ sehingga setiap sisi menghubungkan satu simpul di $A$ dengan satu simpul di $B$.
+\end{definisi}
+
+Graf pada studi kasus ini bipartit: $A$ adalah himpunan simpul restoran dan $B$ himpunan
+simpul titik tujuan (Subbab~\ref{sec:model}), karena sisi hanya dibuat antara sebuah restoran
+dan titik tujuan yang pernah tercatat bersamanya dalam satu pesanan. Setiap lintasan pada graf
+bipartit berselang-seling antara $A$ dan $B$. Akibatnya jarak dari sebuah restoran ke restoran
+lain selalu genap, jarak ke titik tujuan selalu ganjil, dan setiap level BFS yang dimulai dari
+restoran hanya berisi satu jenis simpul.
+
+\begin{definisi}[Pohon dan tiga bentuk khusus]\label{def:bentuk-graf}
+\emph{Pohon} adalah graf terhubung tanpa siklus. Tiga bentuk berikut dipakai sebagai masukan
+acuan dalam analisis dan pengukuran:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item \emph{Graf bintang} dengan $n$ sisi: satu simpul pusat bertetangga dengan $n$ simpul
+        daun, sehingga $\nV=n+1$ dan $\nE=n$.
+  \item \emph{Graf rantai} (lintasan) dengan $n$ sisi: $v_0-v_1-\dots-v_n$, sehingga
+        $\nV=n+1$ dan $\nE=n$.
+  \item \emph{Pohon $b$-ary lengkap} setinggi $h$ ($b\ge 2$): setiap simpul yang bukan daun
+        memiliki tepat $b$ anak, dan semua daun berada pada kedalaman $h$.
+\end{enumerate}
+\end{definisi}
+
+\begin{lema}\label{lem:terhubung}
+Pohon dengan $N$ simpul memiliki tepat $N-1$ sisi. Setiap graf terhubung dengan $N$ simpul
+memiliki sedikitnya $N-1$ sisi, karena graf itu selalu memuat pohon merentang yang berisi
+$N-1$ sisi~\cite{rosen}.
+\end{lema}
+
+\subsection{Representasi graf}\label{sec:representasi}
+
+Dua representasi graf yang umum adalah matriks ketetanggaan dan \emph{adjacency
+list}~\cite[Bagian~20.1]{cormen}.
+\begin{itemize}[nosep]
+  \item \textbf{Matriks ketetanggaan} adalah matriks $A$ berukuran $\nV\times\nV$ dengan
+        $A[u][w]=1$ jika $\{u,w\}\in E$ dan $A[u][w]=0$ jika tidak. Ruangnya $\Theta(\nV^2)$,
+        berapa pun banyak sisinya. Untuk mendaftar tetangga sebuah simpul, satu baris penuh
+        sepanjang $\nV$ harus diperiksa.
+  \item \textbf{Adjacency list} menyimpan daftar $\Adj[u]$ berisi tetangga-tetangga $u$ untuk
+        setiap simpul $u$. Panjang $\Adj[u]$ sama dengan $\deg(u)$, sehingga mendaftar tetangga
+        $u$ berbiaya $\Theta(\deg(u))$ dan total ruangnya $\Theta(\nV+\nE)$
+        (Lema~\ref{lem:jabat}).
+\end{itemize}
+Tabel~\ref{tab:representasi} meringkas perbedaannya. Perbedaan paling penting untuk BFS ada
+pada baris terakhir: dengan matriks, BFS selalu memeriksa $\nV$ kolom untuk setiap simpul yang
+diproses, sehingga waktunya $\Theta(\nV^2)$ meskipun grafnya jarang.
+
+\begin{table}[!htbp]
+\centering
+\caption{Perbandingan matriks ketetanggaan dan adjacency list.}\label{tab:representasi}
+\begin{tabularx}{\linewidth}{@{}Ycc@{}}
+\toprule
+Operasi & Matriks ketetanggaan & Adjacency list \\
+\midrule
+Ruang penyimpanan graf & $\Theta(\nV^2)$ & $\Theta(\nV+\nE)$ \\
+Memeriksa apakah $\{u,w\}\in E$ & $\Theta(1)$ & $O(\deg(u))$ \\
+Mendaftar semua tetangga $u$ & $\Theta(\nV)$ & $\Theta(\deg(u))$ \\
+BFS pada seluruh graf & $\Theta(\nV^2)$ & $\Theta(\nV+\nE)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Graf hasil pembersihan data pada studi kasus ini memiliki $\nV=3824$ dan $\nE=3439$. Matriks
+ketetanggaan akan memerlukan $3824^2\approx 14{,}6$ juta sel, padahal dari
+$\binom{3824}{2}=7309576$ pasangan simpul hanya $3439$ yang bertetangga (kepadatan sekitar
+$0{,}047\%$). Adjacency list cukup menyimpan $\nV=3824$ kepala daftar dan $2\nE=6878$ entri.
+Karena grafnya sangat jarang, implementasi Go (\kode{Adj [][]int}) maupun Python memakai
+adjacency list.
+
+\begin{lema}[Lema jabat tangan]\label{lem:jabat}
+Untuk setiap graf tidak berarah $G=(V,E)$ berlaku $\sum_{u\in V}\deg(u)=2\nE$. Hal yang sama
+berlaku untuk setiap komponen: $\sum_{u\in V_s}\deg(u)=2\abs{E_s}$. Dalam adjacency list,
+artinya total panjang semua daftar adalah $\sum_{u\in V}\abs{\Adj[u]}=2\nE$.
+\end{lema}
+\begin{proof}
+Setiap sisi $\{u,w\}$ muncul tepat dua kali di adjacency list, yaitu sekali di $\Adj[u]$ dan
+sekali di $\Adj[w]$, sehingga menyumbang tepat $2$ pada jumlah derajat. Sisi sebuah komponen
+hanya menghubungkan simpul di dalam komponen itu, jadi argumen yang sama berlaku untuk setiap
+komponen.
+\end{proof}
+
+% =====================================================================
+\section{Breadth-First Search}\label{sec:bfs}
+% =====================================================================
+
+BFS adalah algoritma penelusuran graf yang, dari sebuah simpul sumber $s$, mengunjungi
+simpul-simpul menurut jaraknya dari $s$: semua simpul berjarak $1$ ditemukan sebelum simpul
+berjarak $2$, simpul berjarak $2$ sebelum simpul berjarak $3$, dan
+seterusnya~\cite[Bagian~20.2]{cormen}. Penelusuran bergerak ``melebar'' lapis demi lapis,
+sehingga BFS sekaligus menghitung jarak terpendek (dalam banyak sisi) dari $s$ ke setiap
+simpul yang terjangkau.
+
+\begin{definisi}[Level dan frontier]\label{def:frontier}
+Untuk sumber $s$, \emph{frontier} level $k$ adalah $F_k=\{v\in V_s:\delta(s,v)=k\}$. Jadi
+$F_0=\{s\}$, dan banyak level tak kosong adalah $L=L(s)=\ecc(s)+1$. Frontier
+$F_0,F_1,\dots,F_{L-1}$ saling lepas dan gabungannya adalah $V_s$.
+\end{definisi}
+
+Simpul berjarak $k+1$ selalu bertetangga dengan suatu simpul berjarak $k$, dan tidak mungkin
+bertetangga dengan simpul berjarak kurang dari $k$ (jika demikian, jaraknya paling besar $k$).
+Karena itu setiap frontier dapat dibentuk dari frontier sebelumnya:
+\begin{equation}\label{eq:frontier}
+  F_{k+1}=\Bigl\{\,v\notin F_0\cup\dots\cup F_k \;:\; \{u,v\}\in E\ \text{untuk suatu}\ u\in F_k\Bigr\}.
+\end{equation}
+Persamaan~\eqref{eq:frontier} adalah dasar BFS rekursif per level: pekerjaan pada level $k+1$
+hanya memerlukan $F_k$ dan penanda simpul yang sudah ditemukan.
+
+\begin{teorema}[Kebenaran BFS]\label{thm:bfs-benar}
+Setelah BFS dari $s$ selesai, setiap simpul $v\in V_s$ telah ditemukan dengan
+$\jarak[v]=\delta(s,v)$, dan simpul di luar $V_s$ tidak pernah ditemukan.
+\end{teorema}
+Bukti lengkap teorema ini terdapat pada Cormen dkk.~\cite[Bagian~20.2]{cormen}. Teorema ini
+menjamin bahwa BFS iteratif dan BFS rekursif yang benar harus menghasilkan larik $\jarak$ yang
+identik; sifat ini diuji pada Subbab~\ref{sec:uji}.
+
+\subsection{BFS iteratif dan BFS rekursif}\label{sec:iter-rek}
+
+Algoritma \emph{iteratif} mengulang langkah dengan struktur perulangan (\kode{for} atau
+\kode{while}), sedangkan algoritma \emph{rekursif} menyelesaikan masalah dengan memanggil
+dirinya sendiri pada masalah yang lebih kecil sampai mencapai \emph{kasus basis}. BFS dapat
+dinyatakan dengan kedua cara:
+\begin{itemize}[nosep]
+  \item \textbf{BFS iteratif} menyimpan simpul yang sudah ditemukan tetapi belum diproses di
+        dalam antrean FIFO (\emph{first in, first out}). Selama antrean belum habis, simpul
+        terdepan diambil, lalu tetangganya yang belum ditemukan dimasukkan ke belakang antrean.
+        Antrean cukup diwujudkan sebagai larik dengan penunjuk \emph{kepala}, sehingga mengambil
+        simpul terdepan berbiaya $O(1)$ tanpa menggeser isi larik.
+  \item \textbf{BFS rekursif per level} memakai~\eqref{eq:frontier}: satu pemanggilan memproses
+        seluruh frontier $F_k$ sambil mengumpulkan $F_{k+1}$, lalu memanggil dirinya untuk
+        $F_{k+1}$. Kasus basisnya adalah frontier kosong, sehingga banyak pemanggilan sama
+        dengan banyak level ditambah satu pemanggilan basis.
+  \item \textbf{BFS rekursif per simpul}, bentuk yang sering dijumpai, memproses satu simpul
+        pada setiap pemanggilan dan meneruskan sisa antrean ke pemanggilan berikutnya.
+        Kedalaman rekursinya sebanyak simpul yang dikunjungi, dan bila sisa antrean disalin
+        pada setiap pemanggilan, biayanya menjadi kuadratik (Contoh~\ref{ex:naif}).
+\end{itemize}
+Proyek ini memakai BFS iteratif dan BFS rekursif per level (Algoritma~\ref{alg:iter}--%
+\ref{alg:level} pada Subbab~\ref{sec:pseudocode}).
+
+\paragraph{Tumpukan pemanggilan dan kedalaman rekursi.} Setiap pemanggilan fungsi membuat satu
+\emph{frame} pada \emph{call stack} yang berisi parameter, variabel lokal, dan alamat kembali.
+Frame itu baru dilepas ketika pemanggilannya selesai. Pada rekursi, pemanggilan yang belum
+selesai saling bertumpuk, sehingga memori stack sebanding dengan \emph{kedalaman rekursi},
+yaitu banyak pemanggilan yang aktif bersamaan. Walaupun pemanggilan rekursif pada BFS per
+level adalah perintah terakhir fungsi (\emph{tail call}), Go dan Python tidak menjamin optimasi
+\emph{tail call}, sehingga setiap level tetap menempati satu frame.
+
+\paragraph{Batas kedalaman pada Go dan Python.} Di Go, setiap \emph{goroutine} dimulai dengan
+stack kecil yang diperbesar secara otomatis ketika dibutuhkan, dengan cara menyalin isinya ke
+ruang yang lebih besar. Ukuran maksimumnya secara bawaan 1~GB pada sistem 64-bit dan dapat
+diatur dengan \kode{runtime/debug.SetMaxStack}~\cite{gospec}. Rekursi sedalam ribuan level
+karenanya tetap berjalan, tetapi pembesaran stack menambah biaya penyalinan. Python membatasi
+kedalaman rekursi secara bawaan sebanyak 1000 pemanggilan; pemanggilan yang lebih dalam
+memunculkan \kode{RecursionError}, kecuali batasnya dinaikkan dengan
+\kode{sys.setrecursionlimit}~\cite{pydoc}. Notebook proyek menaikkan batas ini menjadi $50000$
+agar graf rantai sampai $9199$ sisi dapat diukur.
+
+% =====================================================================
+\section{Kompleksitas Algoritma}\label{sec:kompleksitas}
+% =====================================================================
+
+\begin{definisi}[Kompleksitas waktu]\label{def:waktu}
+Kompleksitas waktu suatu algoritma adalah fungsi yang menyatakan banyak langkah (atau lama)
+eksekusi terhadap ukuran masukan. Mengikuti Levitin~\cite[Bagian~2.1]{levitin}, efisiensi
+waktu diukur dengan menghitung banyak eksekusi $C(n)$ dari \emph{operasi dasar}, yaitu operasi
+yang paling berkontribusi terhadap total waktu. Jika $c_{op}$ adalah waktu satu eksekusi
+operasi dasar,
+\begin{equation}\label{eq:top}
+  T(n)\approx c_{op}\,C(n).
+\end{equation}
+\end{definisi}
+
+\emph{Ukuran masukan} adalah parameter yang menentukan banyaknya pekerjaan. Untuk algoritma
+graf, ukuran masukan biasanya berupa pasangan $(\nV,\nE)$, karena kerja algoritma bergantung
+pada banyak simpul dan panjang adjacency list. \emph{Operasi dasar} biasanya terletak di loop
+terdalam. Persamaan~\eqref{eq:top} menjelaskan mengapa analisis cukup menghitung $C(n)$:
+konstanta $c_{op}$ bergantung pada mesin, bahasa pemrograman, dan kompilator, tetapi tidak
+mengubah laju pertumbuhan $T(n)$. Hubungan ini diuji dengan hasil pengukuran running time pada
+Bab~\ref{bab:hasil}.
+
+\begin{definisi}[Kompleksitas ruang]\label{def:ruang}
+Kompleksitas ruang adalah banyak memori yang dibutuhkan algoritma sebagai fungsi ukuran
+masukan. Laporan ini membedakan ruang untuk menyimpan masukan (graf) dan \emph{ruang tambahan},
+yaitu memori kerja seperti larik penanda, antrean, dan frame pada call stack.
+\end{definisi}
+
+\begin{definisi}[Kasus terbaik, terburuk, dan rata-rata]\label{def:kasus}
+Untuk ukuran masukan $n$ dan himpunan $\mathcal{I}_n$ semua masukan berukuran $n$:
+\[
+  C_{\mathrm{worst}}(n)=\max_{I\in\mathcal{I}_n}C(I),\qquad
+  C_{\mathrm{best}}(n)=\min_{I\in\mathcal{I}_n}C(I),\qquad
+  C_{\mathrm{avg}}(n)=\sum_{I\in\mathcal{I}_n}P(I)\,C(I),
+\]
+dengan $P(I)$ peluang munculnya masukan $I$.
+\end{definisi}
+
+Kasus terburuk memberi batas atas yang berlaku untuk semua masukan berukuran $n$, kasus
+terbaik memberi batas bawah, sedangkan kasus rata-rata memerlukan asumsi tentang sebaran
+peluang masukan. Jika banyak operasi dasar hanya bergantung pada ukuran masukan, ketiga kasus
+bernilai sama dan tidak perlu dibedakan~\cite[Bagian~2.1]{levitin}. Bab~\ref{bab:analisis}
+menunjukkan bahwa hal ini terjadi pada BFS bila ukuran masukan dinyatakan dengan $(\nV,\nE)$,
+tetapi tidak bila ukuran masukan dinyatakan dengan banyak baris pesanan $n$.
+
+% =====================================================================
+\section{Notasi Asimtotik}\label{sec:asimtotik}
+% =====================================================================
+
+Notasi asimtotik membandingkan laju pertumbuhan fungsi untuk $n$ yang besar dengan mengabaikan
+faktor konstan dan suku berorde lebih rendah~\cite[Bab~3]{cormen}. Misalkan $t(n)$ dan $g(n)$
+fungsi taknegatif pada bilangan asli.
+
+\begin{definisi}[$O$, $\Omega$, $\Theta$]\label{def:asimtotik}
+\begin{enumerate}[label=(\alph*),nosep]
+  \item $t(n)\in O(g(n))$ jika terdapat konstanta $c>0$ dan $n_0\ge 0$ sehingga
+        $t(n)\le c\,g(n)$ untuk semua $n\ge n_0$ (batas atas).
+  \item $t(n)\in\Omega(g(n))$ jika terdapat $c>0$ dan $n_0$ sehingga $t(n)\ge c\,g(n)$ untuk
+        semua $n\ge n_0$ (batas bawah).
+  \item $t(n)\in\Theta(g(n))$ jika terdapat $c_1,c_2>0$ dan $n_0$ sehingga
+        $c_2\,g(n)\le t(n)\le c_1\,g(n)$ untuk semua $n\ge n_0$ (batas ketat). Setara dengan
+        $\Theta(g)=O(g)\cap\Omega(g)$.
+\end{enumerate}
+\end{definisi}
+
+\begin{definisi}[$o$ dan $\omega$]\label{def:o-omega}
+$t(n)\in o(g(n))$ jika $\lim_{n\to\infty}t(n)/g(n)=0$, dan $t(n)\in\omega(g(n))$ jika limit
+tersebut $\infty$.
+\end{definisi}
+
+\begin{definisi}[Dua peubah]\label{def:dua-peubah}
+Mengikuti Cormen dkk.~\cite[Bab~3]{cormen}, $t(\nV,\nE)\in O(g(\nV,\nE))$ jika terdapat $c>0$
+dan $m_0$ sehingga $t(\nV,\nE)\le c\,g(\nV,\nE)$ untuk semua pasangan dengan $\nV\ge m_0$ atau
+$\nE\ge m_0$; $\Omega$ dan $\Theta$ didefinisikan serupa. Karena
+$\max\{\nV,\nE\}\le\nV+\nE\le 2\max\{\nV,\nE\}$, berlaku
+$\Theta(\nV+\nE)=\Theta(\max\{\nV,\nE\})$.
+\end{definisi}
+
+\begin{teorema}[Aturan limit]\label{thm:limit}
+Misalkan $\ell=\lim_{n\to\infty}t(n)/g(n)$. Jika $\ell=0$, maka $t$ berorde lebih kecil daripada
+$g$ ($t\in O(g)$, $t\notin\Theta(g)$). Jika $0<\ell<\infty$, maka $t\in\Theta(g)$. Jika
+$\ell=\infty$, maka $t$ berorde lebih besar ($t\in\Omega(g)$, $t\notin\Theta(g)$).
+\end{teorema}
+
+\begin{teorema}[Aturan penjumlahan]\label{thm:jumlah}
+Jika $t_1\in O(g_1)$ dan $t_2\in O(g_2)$, maka $t_1+t_2\in O(\max\{g_1,g_2\})$. Pernyataan yang
+sama berlaku untuk $\Omega$ dan $\Theta$.
+\end{teorema}
+\begin{proof}
+Ada $c_1,n_1$ dengan $t_1(n)\le c_1g_1(n)$ untuk $n\ge n_1$, serta $c_2,n_2$ dengan
+$t_2(n)\le c_2g_2(n)$ untuk $n\ge n_2$. Ambil $c_3=\max\{c_1,c_2\}$. Untuk
+$n\ge\max\{n_1,n_2\}$:
+$t_1(n)+t_2(n)\le c_3g_1(n)+c_3g_2(n)\le 2c_3\max\{g_1(n),g_2(n)\}$.
+\end{proof}
+
+Aturan penjumlahan berarti bahwa algoritma yang terdiri atas beberapa bagian berurutan
+memiliki kelas efisiensi yang ditentukan oleh bagiannya yang paling lambat. Pada algoritma
+yang dianalisis, misalnya, inisialisasi larik $\Theta(\nV)$ diikuti penelusuran
+$\Theta(\nV+\nE)$ menghasilkan $\Theta(\nV+\nE)$.
+
+\begin{teorema}[Polinomial]\label{thm:polinom}
+Jika $t(n)=a_dn^d+\dots+a_1n+a_0$ dengan $a_d>0$, maka $t(n)\in\Theta(n^d)$, karena
+$\lim_{n\to\infty}t(n)/n^d=a_d$ (Teorema~\ref{thm:limit}).
+\end{teorema}
+
+Tabel~\ref{tab:kelas} memuat kelas efisiensi dasar~\cite[Bagian~2.2]{levitin} beserta
+kemunculannya dalam laporan ini, dan Gambar~\ref{fig:pertumbuhan_fungsi} memperlihatkan
+perbedaan laju pertumbuhannya. Pada skala log-log, fungsi $n^d$ tampak sebagai garis lurus
+dengan kemiringan $d$, sebab $\log n^d=d\log n$. Sifat ini dipakai pada
+Subbab~\ref{sec:kesesuaian} untuk membaca kelas kompleksitas dari data pengukuran: kemiringan
+yang mendekati $1$ menandakan pertumbuhan linear, sedangkan kemiringan $2$ menandakan
+pertumbuhan kuadratik.
+
+\begin{table}[!htbp]
+\centering
+\caption{Kelas efisiensi dasar dan kemunculannya dalam laporan ini.}\label{tab:kelas}
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+Kelas & Nama & Muncul pada \\
+\midrule
+$1$ & konstan & kedalaman rekursi pada graf bintang; $C_{\mathrm{best}}$ penelusuran bila semua baris pesanan sama \\
+$\log n$ & logaritmik & kedalaman rekursi pada jaringan $b$-ary seimbang \\
+$n$ & linear & $C$ dan $T$ kedua algoritma untuk seluruh graf; kedalaman rekursi pada graf rantai \\
+$n\log n$ & linearitmik & tidak muncul \\
+$n^2$ & kuadratik & varian rekursif naif (Algoritma~\ref{alg:naif}); batas kasar $\nV\cdot\Delta$; ruang matriks ketetanggaan \\
+$2^n$ & eksponensial & tidak muncul \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\sisipgambar{pertumbuhan_fungsi}
+  {Laju pertumbuhan kelas efisiensi dasar}
+  {Laju pertumbuhan fungsi. (a)~Kelas efisiensi dasar $1$, $\log n$, $n$, $n\log n$, dan $n^2$
+   untuk $1\le n\le 10000$ pada skala log-log, dengan dua kurva dari Bab~\ref{bab:analisis}
+   disorot: banyak perbandingan BFS per level $C(n)=3n+1\in\Theta(n)$ dan biaya varian rekursif
+   naif $N(n)=n(n+1)/2\in\Theta(n^2)$. Pada $n=9199$ nilainya $27598$ dan $42315400$.
+   (b)~Kedua kurva yang sama pada skala linear untuk $n\le 40$: varian naif sudah lebih mahal
+   sejak $n\approx 5{,}37$.}
+  {fig:pertumbuhan_fungsi}
+
+% =====================================================================
+\section{Analisis Matematis Algoritma Non-Rekursif}\label{sec:analisis-nonrek}
+% =====================================================================
+
+Mengikuti Levitin~\cite[Bagian~2.3]{levitin}, analisis algoritma non-rekursif dilakukan dalam
+lima langkah:
+\begin{enumerate}[nosep]
+  \item Tentukan parameter yang menyatakan ukuran masukan.
+  \item Identifikasi operasi dasar (biasanya di loop terdalam).
+  \item Periksa apakah banyak eksekusi operasi dasar hanya bergantung pada ukuran masukan.
+        Jika tidak, analisis kasus terbaik, terburuk, dan rata-rata secara terpisah.
+  \item Susun penjumlahan yang menyatakan banyak eksekusi operasi dasar.
+  \item Sederhanakan penjumlahan dengan rumus standar, lalu tentukan orde pertumbuhannya.
+\end{enumerate}
+
+Langkah keempat dan kelima memerlukan aturan dan rumus penjumlahan
+berikut~\cite[Lampiran~A]{levitin}:
+\begin{align}
+  \sum_{i=l}^{u}c\,a_i &= c\sum_{i=l}^{u}a_i \tag{R1}\label{eq:R1}\\
+  \sum_{i=l}^{u}(a_i\pm b_i) &= \sum_{i=l}^{u}a_i\pm\sum_{i=l}^{u}b_i \tag{R2}\label{eq:R2}\\
+  \sum_{i=l}^{u}1 &= u-l+1 \qquad (l\le u) \tag{S1}\label{eq:S1}\\
+  \sum_{i=0}^{h}b^{i} &= \frac{b^{h+1}-1}{b-1} \qquad (b\ne 1) \tag{S2}\label{eq:S2}\\
+  \sum_{u\in V}\ \sum_{v\in\Adj[u]}1 &= \sum_{u\in V}\deg(u)=2\nE \tag{S3}\label{eq:S3}
+\end{align}
+Rumus~\eqref{eq:S3} adalah penjumlahan bersarang atas adjacency list yang disederhanakan dengan
+Lema~\ref{lem:jabat}: loop luar berjalan atas simpul dan loop dalam atas tetangga, sehingga
+totalnya adalah jumlah derajat, bukan hasil kali batas kedua loop. Cara menjumlahkan biaya
+seluruh rangkaian iterasi sekaligus seperti ini disebut \emph{analisis
+agregat}~\cite[Bab~16]{cormen}.
+
+Selain menghitung operasi dasar, fungsi waktu lengkap dapat disusun dengan memberi setiap
+baris pseudocode biaya konstan $c_\ell$, mengalikannya dengan frekuensi eksekusi baris itu,
+lalu menjumlahkan hasilnya~\cite[Bagian~2.2]{cormen}. Cara ini dipakai pada
+Tabel~\ref{tab:biaya-it} dan Tabel~\ref{tab:biaya-rek} di Bab~\ref{bab:analisis}.
+
+% =====================================================================
+\section{Analisis Algoritma Rekursif dan Relasi Rekurens}\label{sec:rekurens-teori}
+% =====================================================================
+
+Mengikuti Levitin~\cite[Bagian~2.4]{levitin}, analisis algoritma rekursif dilakukan dalam lima
+langkah:
+\begin{enumerate}[nosep]
+  \item Tentukan parameter ukuran masukan.
+  \item Identifikasi operasi dasar.
+  \item Periksa apakah banyak eksekusinya berbeda untuk masukan berukuran sama. Jika ya,
+        analisis kasus-kasusnya secara terpisah.
+  \item Susun \emph{relasi rekurens} beserta kondisi awalnya untuk banyak eksekusi operasi
+        dasar.
+  \item Selesaikan relasi rekurens itu, atau setidaknya tentukan orde pertumbuhan solusinya.
+\end{enumerate}
+
+\begin{definisi}[Relasi rekurens]\label{def:rekurens}
+Relasi rekurens untuk barisan $t_0,t_1,t_2,\dots$ adalah persamaan yang menyatakan $t_i$ dengan
+suku-suku sebelumnya, misalnya $t_i=t_{i-1}+c$, bersama \emph{kondisi awal} yang menetapkan
+suku pertama, misalnya $t_0=a$. \emph{Menyelesaikan} relasi rekurens berarti menemukan rumus
+tertutup $t_i$ sebagai fungsi $i$~\cite[Bagian~8.2]{rosen}.
+\end{definisi}
+
+Laporan ini memakai empat metode penyelesaian: substitusi, homogen, non-homogen, dan perubahan
+peubah~\cite[Bagian~4.7]{brassard}. Ketiga metode terakhir disebut juga metode persamaan
+karakteristik.
+
+\subsection{Metode substitusi}\label{sec:substitusi-teori}
+
+Pada \emph{metode substitusi mundur}, relasi rekurens disubstitusikan ke dirinya sendiri
+berulang kali sampai muncul pola setelah $k$ langkah. Kemudian $k$ dipilih sehingga argumen
+mencapai kondisi awal. Sebagai ilustrasi, untuk $t_i=t_{i-1}+c$ dengan $t_0=a$:
+\[
+  t_i=t_{i-1}+c=t_{i-2}+2c=\dots=t_{i-k}+kc,
+\]
+dan dengan $k=i$ diperoleh $t_i=a+ci$. Hasil substitusi mundur dapat dibuktikan dengan induksi
+matematis. Induksi ini juga merupakan metode substitusi dalam arti ``tebak lalu
+buktikan''~\cite[Bagian~4.3]{cormen}: tebak bentuk solusi atau batasnya, lalu buktikan dengan
+induksi bahwa tebakan memenuhi relasi dan kondisi awalnya. Cara kedua ini dapat membuktikan
+batas asimtotik ($O$ atau $\Omega$) tanpa memerlukan rumus tertutup.
+
+\subsection{Metode homogen}\label{sec:homogen-teori}
+
+\begin{definisi}[Relasi rekurens linier homogen]\label{def:homogen}
+Relasi rekurens linier homogen berorde $k$ dengan koefisien konstan berbentuk
+\[
+  a_0t_i+a_1t_{i-1}+\dots+a_kt_{i-k}=0,\qquad a_0\ne 0,\ a_k\ne 0,
+\]
+dengan \emph{persamaan karakteristik} $a_0r^k+a_1r^{k-1}+\dots+a_k=0$.
+\end{definisi}
+
+Persamaan karakteristik muncul dengan mencoba solusi berbentuk $t_i=r^i$: substitusi ke relasi
+memberi $r^{i-k}\bigl(a_0r^k+a_1r^{k-1}+\dots+a_k\bigr)=0$, sehingga $r$ harus merupakan akar
+persamaan karakteristik.
+
+\begin{teorema}\label{thm:homogen}
+Misalkan akar-akar karakteristik yang berbeda adalah $r_1,\dots,r_m$ dengan multiplisitas
+$\mu_1,\dots,\mu_m$ ($\sum_j\mu_j=k$). Solusi umumnya adalah
+\[
+  t_i=\sum_{j=1}^{m}\bigl(c_{j,0}+c_{j,1}\,i+\dots+c_{j,\mu_j-1}\,i^{\mu_j-1}\bigr)\,r_j^{\,i}.
+\]
+Khususnya, jika semua akar berbeda, $t_i=c_1r_1^{\,i}+\dots+c_kr_k^{\,i}$. Konstanta $c$
+ditentukan dari $k$ kondisi awal.
+\end{teorema}
+
+\subsection{Metode non-homogen}\label{sec:nonhomogen-teori}
+
+\begin{definisi}[Relasi rekurens linier non-homogen]\label{def:nonhomogen}
+Relasi rekurens linier non-homogen berbentuk
+\[
+  a_0t_i+a_1t_{i-1}+\dots+a_kt_{i-k}=\rho^{\,i}\,p(i),
+\]
+dengan $\rho$ konstanta dan $p(i)$ polinomial berderajat $d$.
+\end{definisi}
+
+\begin{teorema}\label{thm:nonhomogen}
+Persamaan karakteristik relasi non-homogen adalah
+\[
+  \bigl(a_0r^k+a_1r^{k-1}+\dots+a_k\bigr)\,(r-\rho)^{d+1}=0 .
+\]
+Solusi umum disusun dari akar-akarnya seperti pada Teorema~\ref{thm:homogen}. Konstantanya
+ditentukan dari kondisi awal, termasuk nilai awal tambahan yang dihitung langsung dari relasi.
+Jika ruas kanan berupa jumlah $\rho_1^{\,i}p_1(i)+\rho_2^{\,i}p_2(i)+\cdots$, setiap suku
+menyumbang faktor $(r-\rho_j)^{d_j+1}$.
+\end{teorema}
+
+Cara lain yang setara adalah $t_i=t_i^{(h)}+t_i^{(p)}$: solusi homogen ditambah satu solusi
+khusus (partikular). Jika $\rho$ adalah akar persamaan karakteristik homogen dengan
+multiplisitas $\mu$, solusi khusus dicoba dalam bentuk $t_i^{(p)}=i^{\mu}\rho^{\,i}\,Q(i)$,
+dengan $Q$ polinomial berderajat $d$; jika $\rho$ bukan akar, ambil $\mu=0$.
+
+\subsection{Metode perubahan peubah}\label{sec:peubah-teori}
+
+Metode ini dipakai ketika relasi rekurens memuat $T(n/b)$, yaitu ketika ukuran masalah
+mengecil secara geometris. Ganti $n$ dengan $b^k$ (sehingga $k=\log_b n$), definisikan
+$t_k=T(b^k)$, lalu selesaikan relasi linier dalam $k$ dengan metode homogen atau non-homogen.
+Setelah itu kembalikan dengan $k=\log_b n$. Hasilnya berlaku untuk $n$ yang berupa pangkat $b$,
+dan diperluas ke semua $n$ dengan aturan berikut~\cite[Lampiran~B]{levitin}.
+
+\begin{teorema}[Aturan kemulusan]\label{thm:mulus}
+Misalkan $T(n)$ pada akhirnya tidak turun, dan $f(n)$ fungsi mulus, yaitu pada akhirnya tidak
+turun dan $f(bn)\in\Theta(f(n))$ (misalnya $\log n$, $n$, $n\log n$, $n^2$). Jika
+$T(n)\in\Theta(f(n))$ untuk $n=b^k$, maka $T(n)\in\Theta(f(n))$ untuk semua $n$.
+\end{teorema}
+
+\subsection{Teorema Master}\label{sec:master-teori}
+
+\begin{teorema}[Teorema Master]\label{thm:master}
+Misalkan $a\ge 1$ dan $b>1$ konstanta, $f(n)$ fungsi taknegatif, dan $T(n)=aT(n/b)+f(n)$.
+\begin{enumerate}[label=(\roman*),nosep]
+  \item Jika $f(n)\in O(n^{\log_b a-\varepsilon})$ untuk suatu $\varepsilon>0$, maka
+        $T(n)\in\Theta(n^{\log_b a})$.
+  \item Jika $f(n)\in\Theta(n^{\log_b a})$, maka $T(n)\in\Theta(n^{\log_b a}\log n)$.
+  \item Jika $f(n)\in\Omega(n^{\log_b a+\varepsilon})$ untuk suatu $\varepsilon>0$ dan
+        $a\,f(n/b)\le c\,f(n)$ untuk suatu $c<1$ dan semua $n$ yang cukup besar, maka
+        $T(n)\in\Theta(f(n))$.
+\end{enumerate}
+\end{teorema}
+Teorema ini dan buktinya terdapat pada Cormen dkk.~\cite[Bagian~4.5]{cormen}.
+
+\begin{catatan}\label{cat:master}
+Teorema Master hanya berlaku untuk rekurens bagi-dan-taklukkan yang memperkecil ukuran masalah
+dengan faktor konstan $b$. Rekurens BFS-Level mengurangi banyak level yang tersisa sebanyak
+satu pada setiap pemanggilan (bentuknya $T(j)=T(j-1)+f(j)$), sehingga tidak dapat diselesaikan
+dengan Teorema Master. Rekurens itu diselesaikan dengan substitusi atau metode karakteristik,
+sedangkan Teorema Master hanya dipakai sebagai cek silang pada rekurens jaringan seimbang di
+Subbab~\ref{sec:rek2}, yang memang berbentuk $T\bigl((n-1)/b\bigr)$.
+\end{catatan}

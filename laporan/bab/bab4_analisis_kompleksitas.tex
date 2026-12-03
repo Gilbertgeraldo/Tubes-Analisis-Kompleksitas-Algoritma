@@ -1,0 +1,956 @@
+% =====================================================================
+%  BAB IV  ANALISIS KOMPLEKSITAS
+% =====================================================================
+\chapter{Analisis Kompleksitas}\label{bab:analisis}
+
+Bab ini menurunkan kompleksitas Algoritma~\ref{alg:iter}--\ref{alg:semua}
+(Subbab~\ref{sec:pseudocode}) dengan alat dari Bab~\ref{bab:teori}. Notasi mengikuti
+Tabel~\ref{tab:notasi}. Urutan pembahasannya adalah: ukuran masukan, operasi dasar, dan sifat
+kunjungan BFS (Subbab~\ref{sec:dasar-analisis}); kompleksitas waktu dan ruang
+(Subbab~\ref{sec:waktu}); kasus terbaik, terburuk, dan rata-rata (Subbab~\ref{sec:kasus});
+penerapan notasi asimtotik (Subbab~\ref{sec:penerapan-asimtotik}); analisis matematis BFS
+iteratif (Subbab~\ref{sec:iteratif}); analisis BFS rekursif dengan keempat metode penyelesaian
+relasi rekurens (Subbab~\ref{sec:rek1} dan~\ref{sec:rek2}); dan ringkasan prediksi teori yang
+diuji pada Bab~\ref{bab:hasil} (Subbab~\ref{sec:ringkasan-teori}).
+
+% =====================================================================
+\section{Ukuran Masukan, Operasi Dasar, dan Sifat Kunjungan}\label{sec:dasar-analisis}
+% =====================================================================
+
+Langkah pertama dan kedua analisis (Subbab~\ref{sec:analisis-nonrek}
+dan~\ref{sec:rekurens-teori}) adalah menetapkan ukuran masukan dan operasi dasar.
+\begin{itemize}[nosep]
+  \item \textbf{Ukuran masukan} graf adalah pasangan $(\nV,\nE)$. Keduanya diperlukan karena
+        kerja BFS bergantung pada banyak simpul dan panjang adjacency list. Untuk program,
+        ukuran masukan $n$ (banyak baris pesanan atau banyak sisi graf sintetis) dihubungkan
+        dengan $(\nV,\nE)$ melalui~\eqref{eq:batas-n}.
+  \item \textbf{Operasi dasar} adalah perbandingan $\jarak[\cdot]<0$ (baris~6
+        Algoritma~\ref{alg:iter}, baris~6 Algoritma~\ref{alg:level}, baris~4
+        Algoritma~\ref{alg:semua}). Perbandingan ini berada di loop terdalam dan dieksekusi
+        paling sering. Sekaligus, perbandingan inilah yang memutuskan apakah sebuah simpul
+        baru ditemukan.
+\end{itemize}
+
+Seluruh analisis berikutnya bertumpu pada satu sifat: BFS tidak pernah memproses simpul yang
+sama dua kali. Lema berikut menyatakannya untuk kedua versi.
+
+\begin{lema}[Sifat kunjungan BFS]\label{lem:kunjungan}
+Pada Algoritma~\ref{alg:iter} maupun Algoritma~\ref{alg:rek}--\ref{alg:level}, setiap simpul
+$v\in V_s$ ditambahkan ke $Q$ (atau $U$) tepat satu kali, sehingga $\Adj[v]$ dipindai tepat satu
+kali, dan simpul di luar $V_s$ tidak pernah disentuh. Frontier $F_0,F_1,\dots,F_{L-1}$ saling
+lepas dan gabungannya adalah $V_s$. Pada versi rekursif, pemanggilan ke-$k$ memproses tepat
+$F_k$.
+\end{lema}
+\begin{proof}
+Simpul $v$ hanya ditambahkan ketika $\jarak[v]<0$, dan pada saat itu juga $\jarak[v]$ diisi
+nilai $\ge 0$, sehingga $v$ tidak mungkin ditambahkan dua kali. Penunjuk ($\kepala$ atau $i$)
+maju satu langkah setiap iterasi, sehingga setiap simpul yang ditambahkan diproses tepat
+sekali. Dengan induksi pada jarak: simpul berjarak $k+1$ bertetangga dengan suatu simpul
+berjarak $k$, dan ditemukan ketika simpul itu diproses. Jadi seluruh $V_s$ ditemukan, dan hanya
+simpul yang terhubung dengan $s$ yang dapat ditemukan. Nilai $\jarak[v]$ adalah jarak
+terpendek (Teorema~\ref{thm:bfs-benar}), sehingga setiap simpul masuk tepat satu frontier
+$F_{\jarak[v]}$. Untuk versi rekursif: pemanggilan pertama memproses $U=[s]=F_0$, dan
+pemanggilan yang memproses $F_k$ menambahkan tepat simpul berjarak $k+1$ ke ujung $U$,
+sesuai dengan~\eqref{eq:frontier}, sehingga segmen $U[\akhir..]$ yang diberikan ke pemanggilan
+berikutnya adalah $F_{k+1}$.
+\end{proof}
+
+Gambar~\ref{fig:jejak_antrean} memperlihatkan Lema~\ref{lem:kunjungan} pada data nyata, yaitu
+BFS-Iteratif dari simpul R07 (restoran AGRRES07) pada komponennya yang berisi $10$ simpul dan
+$10$ sisi. Antrean hanya bertambah ketika simpul baru ditemukan, penunjuk $\kepala$ maju satu
+sel pada setiap iterasi, dan loop \textbf{while} berhenti setelah tepat $10$ iterasi, satu
+untuk setiap simpul. Banyak perbandingan pada iterasi-iterasi itu adalah
+$4+1+2+2+1+6+1+1+1+1=20=2\abs{E_s}$, yaitu jumlah derajat seluruh simpul komponen
+(Lema~\ref{lem:jabat}).
+
+\sisipgambar{jejak_antrean}
+  {Jejak antrean BFS-Iteratif dari restoran AGRRES07}
+  {Jejak antrean $Q$ pada BFS-Iteratif (Algoritma~\ref{alg:iter}) dari R07 (restoran AGRRES07)
+   pada komponennya yang berisi 10 simpul dan 10 sisi. Setiap baris adalah satu iterasi
+   \textbf{while}: sel biru adalah $Q[\kepala]$ yang sedang diproses, sel jingga adalah simpul
+   yang baru masuk antrean, dan kolom kanan memuat simpul $u$ yang diproses, banyak perbandingan
+   $\deg(u)$, serta panjang antrean $\abs{Q}$. Setiap simpul masuk antrean tepat sekali, dan
+   total perbandingan $\jarak[v]<0$ adalah $20=2\abs{E_s}$.}
+  {fig:jejak_antrean}
+
+Gambar~\ref{fig:tumpukan_rekursi} memperlihatkan versi rekursifnya dari simpul yang sama.
+Pemanggilan pertama memproses $F_0=\{\text{R07}\}$ dan menemukan empat titik tujuan; pemanggilan
+kedua memproses keempat titik itu dan menemukan restoran AGRRES08; pemanggilan ketiga memproses
+AGRRES08 dan menemukan empat titik tujuan lain; pemanggilan keempat memproses keempat titik
+tersebut tanpa menemukan simpul baru; dan pemanggilan kelima menerima frontier kosong lalu
+langsung kembali. Kelima pemanggilan bertumpuk pada call stack sebelum kembali berurutan.
+
+\sisipgambar{tumpukan_rekursi}
+  {Tumpukan pemanggilan BFS-Rekursif dari AGRRES07}
+  {Tumpukan pemanggilan BFS-Rekursif (Algoritma~\ref{alg:rek}--\ref{alg:level}) dari R07.
+   Setiap pemanggilan \proc{BFS-Level} memproses satu frontier $F_k$, yaitu segmen
+   $U[\mulai..\akhir-1]$ pada list bersama $U$, dengan $d_k$ perbandingan, lalu memanggil
+   dirinya untuk $F_{k+1}$. Empat level tak kosong ditambah satu pemanggilan basis memberi
+   kedalaman $K=L+1=\ecc(s)+2=5$, dan $\sum_k d_k=20$.}
+  {fig:tumpukan_rekursi}
+
+% =====================================================================
+\section{Kompleksitas Waktu dan Ruang}\label{sec:waktu}
+% =====================================================================
+
+Dengan ukuran masukan dan operasi dasar di atas, kompleksitas waktu ditentukan oleh banyak
+perbandingan $C$. Catatan berikut membenarkan bahwa menghitung $C$ saja sudah cukup untuk
+menentukan kelas waktu $T$.
+
+\begin{catatan}\label{cat:T-theta-C}
+Pilihan operasi dasar ini sah karena setiap baris lain dieksekusi paling banyak sebanding
+dengan banyak perbandingan. Untuk komponen dengan $\abs{V_s}\ge 2$ berlaku
+$\abs{E_s}\ge\abs{V_s}-1$ (Lema~\ref{lem:terhubung}), sehingga
+$\abs{V_s}\le 2(\abs{V_s}-1)\le 2\abs{E_s}$: banyak eksekusi baris per simpul tidak melebihi
+banyak perbandingan per sisi. Akibatnya $T\in\Theta(C)$.
+\end{catatan}
+
+Subbab~\ref{sec:kasus} menghitung $C$ untuk ketiga kasus, sedangkan
+Subbab~\ref{sec:iteratif} sampai~\ref{sec:rek2} menyusun fungsi waktu lengkap $T$ dari biaya
+setiap baris pseudocode.
+
+\subsection{Kompleksitas ruang}\label{sec:ruang}
+
+\begin{itemize}[nosep]
+  \item \textbf{Graf (masukan)}: adjacency list memerlukan $\Theta(\nV+\nE)$ sel
+        (Subbab~\ref{sec:representasi}). Bagian ini sama untuk kedua algoritma.
+  \item \textbf{Iteratif}: larik $\jarak$ ($\nV$ sel) dan antrean $Q$ (paling banyak
+        $\abs{V_s}$ sel), jadi ruang tambahannya $S_{\mathrm{it}}\in\Theta(\nV)$.
+  \item \textbf{Rekursif}: larik $\jarak$ dan list $U$ ($\Theta(\nV)$) ditambah $L+1$ frame
+        pada \emph{call stack}, jadi $S_{\mathrm{rek}}\in\Theta(\nV)+\Theta(L)$. Karena
+        $1\le L\le\abs{V_s}$, tambahan stack berkisar dari $\Theta(1)$ (graf bintang) sampai
+        $\Theta(\nV)$ (graf rantai). Python membatasi kedalaman rekursi (bawaan 1000), sehingga
+        pada rantai dengan lebih dari sekitar 1000 sisi versi rekursif gagal tanpa
+        \kode{sys.setrecursionlimit} (Subbab~\ref{sec:iter-rek}).
+\end{itemize}
+Pada data asli, kedalaman rekursi paling besar hanya $6$ frame (Subbab~\ref{sec:kedalaman}),
+sehingga ruang stack dapat diabaikan. Sebaliknya, pada graf rantai dengan $n=9199$ sisi, versi
+rekursif menumpuk $9201$ frame sekaligus.
+
+% =====================================================================
+\section{Kasus Terbaik, Terburuk, dan Rata-rata}\label{sec:kasus}
+% =====================================================================
+
+Langkah ketiga analisis memeriksa apakah banyak operasi dasar hanya bergantung pada ukuran
+masukan (Definisi~\ref{def:kasus}). Ada tiga sudut pandang: penelusuran seluruh graf (pekerjaan
+yang diukur running time-nya, Subbab~\ref{sec:skenario}), BFS dari satu restoran (menu~1
+dan~2 program), dan kedalaman rekursi (khusus versi rekursif).
+
+\subsection{Penelusuran seluruh graf}\label{sec:kasus-semua}
+
+\begin{teorema}\label{thm:semua}
+Untuk setiap graf $G$, \proc{Telusuri-Semua} dengan BFS iteratif maupun rekursif melakukan
+tepat
+\[
+  C(\nV,\nE)=\nV+2\nE
+\]
+perbandingan. Jadi terhadap parameter $(\nV,\nE)$ berlaku
+$C_{\mathrm{best}}=C_{\mathrm{worst}}=C_{\mathrm{avg}}=\nV+2\nE$.
+\end{teorema}
+\begin{proof}
+Baris~4 Algoritma~\ref{alg:semua} dieksekusi $\nV$ kali. Untuk setiap komponen
+$G_i=(V_i,E_i)$, BFS dari simpul awalnya memindai setiap $\Adj[u]$ dengan $u\in V_i$ tepat
+sekali (Lema~\ref{lem:kunjungan}), sehingga melakukan $\sum_{u\in V_i}\deg(u)=2\abs{E_i}$
+perbandingan (Lema~\ref{lem:jabat}). Menjumlahkan semua komponen memberi
+$\nV+\sum_i 2\abs{E_i}=\nV+2\nE$. Penurunan lengkapnya ada di Subbab~\ref{sec:iteratif}
+(persamaan~\eqref{eq:C-semua}) dan Subbab~\ref{sec:rek1}.
+\end{proof}
+
+Teorema~\ref{thm:semua} menyatakan bahwa terhadap $(\nV,\nE)$ tidak ada kasus terbaik atau
+terburuk: semua graf dengan $\nV$ simpul dan $\nE$ sisi memerlukan perbandingan yang sama
+banyak. Jika ukuran masukan dinyatakan dengan $n$ (banyak baris pesanan), bentuk graf yang
+terbentuk dari $n$ baris dapat berbeda-beda, sehingga kasusnya perlu dibedakan:
+\begin{itemize}[nosep]
+  \item \textbf{Terbaik}: seluruh $n$ baris adalah pasangan restoran--tujuan yang sama,
+        sehingga $\nV=2$, $\nE=1$, dan $C_{\mathrm{best}}(n)=4\in\Theta(1)$. Pembangunan graf
+        tetap membaca $n$ baris ($\Theta(n)$); yang konstan hanya penelusurannya.
+  \item \textbf{Terburuk}: semua restoran dan tujuan pada $n$ baris berbeda, sehingga
+        $\nV=2n$, $\nE=n$, dan $C_{\mathrm{worst}}(n)=4n\in\Theta(n)$. Ini adalah batas atas
+        pada~\eqref{eq:batas-n}.
+  \item \textbf{Graf sintetis} bintang dan rantai: $C(n)=(n+1)+2n=3n+1\in\Theta(n)$.
+  \item \textbf{Rata-rata untuk distribusi data nyata} (Tabel~\ref{tab:data-n}): untuk
+        $n\le 10$ semua baris masih berbeda sehingga $C=4n$, sama dengan kasus terburuk. Makin
+        besar $n$, makin banyak pesanan berulang ke restoran dan tujuan yang sudah ada,
+        sehingga $C/n$ turun sampai $1{,}16$.
+\end{itemize}
+
+Tabel~\ref{tab:data-n} menghitung besaran graf untuk ketiga belas ukuran masukan yang dipakai
+pada pengukuran (Subbab~\ref{sec:skenario}), dan Gambar~\ref{fig:operasi_dasar} memplot
+kolom $C$ terhadap batas terbaik dan terburuk. Banyak komponen $q$ hampir sama dengan banyak
+restoran yang sudah muncul, karena hampir setiap restoran membentuk komponen bintangnya sendiri:
+pada $n=1000$ terdapat $300$ restoran dan $q=300$. Semua $390$ restoran sudah muncul pada baris
+ke-$6929$, sehingga sejak itu $q$ tetap $388$ dan baris tambahan hanya menambah titik tujuan
+atau sisi pada komponen yang sudah ada. Kolom $K_{\mathrm{total}}$ (banyak pemanggilan
+\proc{BFS-Level} pada penelusuran seluruh graf) dibahas di Subbab~\ref{sec:kedalaman}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Besaran graf dan banyak operasi dasar penelusuran seluruh graf pada $n$ baris
+pertama data asli.}\label{tab:data-n}
+\begin{tabular}{rrrrrrr}
+\toprule
+$n$ & $\nV$ & $\nE$ & $q$ & $C=\nV+2\nE$ & $C/n$ & $K_{\mathrm{total}}$ \\
+\midrule
+1    & 2    & 1    & 1   & 4     & 4,00 & 3    \\
+10   & 20   & 10   & 10  & 40    & 4,00 & 30   \\
+20   & 39   & 20   & 19  & 79    & 3,95 & 57   \\
+50   & 94   & 49   & 45  & 192   & 3,84 & 135  \\
+100  & 181  & 95   & 86  & 371   & 3,71 & 258  \\
+200  & 321  & 180  & 141 & 681   & 3,40 & 423  \\
+500  & 629  & 396  & 233 & 1421  & 2,84 & 699  \\
+1000 & 998  & 698  & 300 & 2394  & 2,39 & 900  \\
+2000 & 1392 & 1048 & 344 & 3488  & 1,74 & 1036 \\
+4000 & 2234 & 1856 & 380 & 5946  & 1,49 & 1144 \\
+6000 & 2872 & 2489 & 386 & 7850  & 1,31 & 1162 \\
+8000 & 3516 & 3131 & 388 & 9778  & 1,22 & 1168 \\
+9199 & 3824 & 3439 & 388 & 10702 & 1,16 & 1168 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\sisipgambar{operasi_dasar}
+  {Banyak operasi dasar penelusuran seluruh graf terhadap $n$}
+  {(a)~Banyak operasi dasar $C=\nV+2\nE$ pada $n$ baris pertama data asli
+   (Tabel~\ref{tab:data-n}) di antara batas terbaik $C=4$ dan batas terburuk $C=4n$, bersama
+   graf sintetis $C=3n+1$. (b)~Rasio $C/n$: pada data asli turun dari $4{,}00$ ($n\le 10$) ke
+   $1{,}16$ ($n=9199$) karena pesanan berulang tidak menambah simpul maupun sisi baru,
+   sedangkan pada graf sintetis tetap mendekati $3$.}
+  {fig:operasi_dasar}
+
+\subsection{BFS dari satu restoran}\label{sec:kasus-satu}
+
+Dari Lema~\ref{lem:jabat} dan~\ref{lem:kunjungan}, BFS dari $s$ melakukan $C(s)=2\abs{E_s}$
+perbandingan, sehingga banyaknya bergantung pada komponen $s$:
+\begin{itemize}[nosep]
+  \item \textbf{Terbaik}: komponen $s$ sekecil mungkin. Pada data asli, komponen terkecil
+        berisi 3 simpul dan 2 sisi, sehingga $C_{\mathrm{best}}=4\in\Theta(1)$.
+  \item \textbf{Terburuk}: $G$ terhubung sehingga $G_s=G$, dan
+        $C_{\mathrm{worst}}=2\nE\in\Theta(\nV+\nE)$ (karena $\nE\ge\nV-1$). Pada data asli,
+        komponen terbesar (13 simpul, 12 sisi) memberi 24 perbandingan.
+  \item \textbf{Rata-rata}: jika $s$ dipilih seragam di antara $\abs{R}$ restoran dan
+        $G_{i(r)}$ adalah komponen restoran $r$,
+        \[
+          C_{\mathrm{avg}}=\frac{1}{\abs{R}}\sum_{r\in R}2\abs{E_{i(r)}} .
+        \]
+        Jika $s$ dipilih seragam di antara semua simpul, peluang $s\in V_i$ adalah
+        $\abs{V_i}/\nV$, sehingga
+        \[
+          C_{\mathrm{avg}}=\sum_{i=1}^{q}\frac{\abs{V_i}}{\nV}\cdot 2\abs{E_i}
+          =\frac{2}{\nV}\sum_{i=1}^{q}\abs{V_i}\,\abs{E_i}.
+        \]
+        Pada data asli ($\abs{R}=390$, $q=388$) kedua rumus memberi $17{,}75$ dan $19{,}00$
+        perbandingan.
+\end{itemize}
+Rumus kedua lebih besar karena simpul pada komponen besar lebih sering terpilih: peluang
+terpilihnya sebuah komponen sebanding dengan banyak simpulnya.
+
+\subsection{Kedalaman rekursi}\label{sec:kedalaman}
+
+Setiap level tak kosong menghasilkan satu pemanggilan \proc{BFS-Level}, ditambah satu
+pemanggilan basis. Semua pemanggilan itu bertumpuk, sehingga banyak pemanggilan sama dengan
+kedalaman rekursi:
+\begin{equation}\label{eq:K-satu}
+  K(s)=L(s)+1=\ecc(s)+2 .
+\end{equation}
+Pada penelusuran seluruh graf, $K_{\mathrm{total}}=\sum_{i=1}^{q}(L_i+1)$. Setiap komponen pada
+graf kita berisi minimal dua simpul ($L_i\ge 2$) dan $L_i\le\abs{V_i}$, sehingga
+\begin{equation}\label{eq:K-total}
+  3q\le K_{\mathrm{total}}\le\nV+q\le 2\nV .
+\end{equation}
+\begin{itemize}[nosep]
+  \item \textbf{Terbaik} (graf bintang, mulai dari pusat): $L=2$, $K=3\in\Theta(1)$.
+  \item \textbf{Seimbang} (jaringan $b$-ary seimbang, mulai dari akar):
+        $K=\log_b\bigl((b-1)\nV+1\bigr)+1\in\Theta(\log\nV)$, diturunkan pada
+        Subbab~\ref{sec:rek1} dan~\ref{sec:rek2}.
+  \item \textbf{Terburuk} (graf rantai, mulai dari ujung): $L=\nV=n+1$, sehingga
+        $K=n+2\in\Theta(\nV)$. Angka ini sama dengan kolom ``Kedalaman'' pada program Go.
+  \item \textbf{Data asli}: 386 dari 388 komponen berbentuk bintang dengan restoran di
+        pusatnya. Dari restoran acak, rata-rata $K=3{,}02$ (386 restoran dengan $\ecc=1$
+        sehingga $K=3$, dan 4 restoran dengan $\ecc=3$ sehingga $K=5$). Dari simpul mana pun,
+        kedalaman maksimum adalah $K=6$ ($\ecc=4$). Penelusuran seluruh graf memerlukan
+        $K_{\mathrm{total}}=1168$ pemanggilan, sangat dekat dengan batas bawah $3q=1164$. Jadi
+        data asli berperilaku seperti kasus terbaik bagi rekursi.
+\end{itemize}
+Versi iteratif tidak memiliki rekursi; perannya digantikan antrean $Q$.
+
+\paragraph{Kedalaman yang tercatat program.} Algoritma~\ref{alg:semua} memulai BFS dari simpul
+belum dikunjungi yang indeksnya terkecil. Simpul diberi indeks menurut urutan kemunculannya
+pada data, dan setiap baris pesanan membuat simpul restorannya lebih dulu daripada simpul
+tujuannya. Karena itu simpul awal setiap komponen adalah restoran yang paling awal muncul di
+komponen tersebut. Pada data lengkap, 386 komponen bintang dimulai dari restoran pusatnya
+($\ecc=1$, $K=3$), dan dua komponen yang berisi dua restoran dimulai dari salah satu restorannya
+($\ecc=3$, $K=5$). Jadi
+\[
+  K_{\mathrm{total}}=386\cdot 3+2\cdot 5=1168,
+\]
+dan kolom ``Kedalaman'' pada program Go, yaitu kedalaman terbesar di antara simpul-simpul awal
+tersebut, bernilai $5$ (Subbab~\ref{sec:running-time}). Nilai $6$ hanya tercapai bila BFS
+dimulai dari titik tujuan yang berada di ujung terjauh komponen berisi dua restoran. Selisih
+antara $5$ dan $6$ bukan kesalahan pengukuran, melainkan akibat pilihan simpul awal. Hal yang
+sama menjelaskan kolom $K_{\mathrm{total}}$ pada Tabel~\ref{tab:data-n}: untuk $n\le 1000$
+semua komponen masih berbentuk bintang sehingga $K_{\mathrm{total}}=3q$, sedangkan mulai
+$n=2000$ kedua komponen berisi dua restoran sudah terbentuk sehingga
+$K_{\mathrm{total}}=3q+4$.
+
+Gambar~\ref{fig:bintang_rantai} membandingkan dua bentuk ekstrem dengan banyak sisi yang sama.
+Keduanya memerlukan perbandingan yang sama banyak, tetapi kedalaman rekursinya sangat berbeda.
+Gambar~\ref{fig:kedalaman_rekursi} merangkum laju pertumbuhan kedalaman untuk bintang, pohon
+seimbang, dan rantai, beserta nilai yang tercatat program pada ketiga skenario pengukuran.
+
+\sisipgambar{bintang_rantai}
+  {Graf bintang dan graf rantai dengan enam sisi}
+  {(a)~Graf bintang dan (b)~graf rantai dengan $n=6$ sisi ($\nV=7$, $\nE=6$). Keduanya
+   memerlukan $2\nE=12$ perbandingan, tetapi BFS dari $S$ pada bintang hanya memiliki $L=2$
+   level ($K=3$ pemanggilan), sedangkan pada rantai $L=7$ level ($K=8$ pemanggilan). Kolom
+   ``tumpukan'' menggambarkan frame yang bertumpuk: satu frame untuk setiap frontier ditambah
+   satu frame basis ($\emptyset$).}
+  {fig:bintang_rantai}
+
+\sisipgambar{kedalaman_rekursi}
+  {Kedalaman rekursi menurut bentuk graf}
+  {Kedalaman rekursi $K$ (banyak pemanggilan \proc{BFS-Level} yang bertumpuk) terhadap banyak
+   simpul $\nV$ untuk tiga bentuk graf: bintang ($K=3$, konstan), pohon biner seimbang
+   ($K=\log_2(\nV+1)+1$, logaritmik), dan rantai ($K=\nV+1$, linear). Titik menunjukkan nilai
+   yang tercatat program Go: data asli ($K=3$ sampai $n=1000$, lalu $K=5$), graf bintang
+   (selalu $3$), dan graf rantai ($\nV+1$).}
+  {fig:kedalaman_rekursi}
+
+\begin{table}[!htbp]
+\centering
+\caption{Ringkasan kasus terbaik, rata-rata, dan terburuk.}\label{tab:kasus}
+\begin{tabularx}{\linewidth}{@{}Yccc@{}}
+\toprule
+Besaran & Terbaik & Rata-rata (data asli) & Terburuk \\
+\midrule
+$C$ seluruh graf, terhadap $(\nV,\nE)$ & $\nV+2\nE$ & $\nV+2\nE$ & $\nV+2\nE$ \\
+$C$ seluruh graf, terhadap $n$ & $4\in\Theta(1)$ & $10702\approx 1{,}16\,n$ & $4n\in\Theta(n)$ \\
+$C$ BFS dari satu restoran & $4\in\Theta(1)$ & $17{,}75$ & $2\nE\in\Theta(\nV+\nE)$ \\
+$K$ kedalaman rekursi (satu sumber) & $3\in\Theta(1)$ & $3{,}02$ & $\nV+1\in\Theta(\nV)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Penerapan Notasi Asimtotik}\label{sec:penerapan-asimtotik}
+% =====================================================================
+
+Definisi dan teorema pada Subbab~\ref{sec:asimtotik} diterapkan pada besaran-besaran yang
+muncul dalam analisis ini.
+
+\begin{contoh}[Kelas linear pada graf sintetis]\label{ex:3n1}
+Untuk graf bintang dan rantai, $C(n)=3n+1$. Untuk $n\ge 1$ berlaku $3n\le 3n+1\le 4n$, jadi
+$C(n)\in\Theta(n)$ dengan $c_2=3$, $c_1=4$, dan $n_0=1$ (Definisi~\ref{def:asimtotik}).
+\end{contoh}
+
+\begin{contoh}[Waktu penelusuran seluruh graf]\label{ex:T-semua}
+Misalkan $T(\nV,\nE)$ waktu \proc{Telusuri-Semua} dengan BFS iteratif atau rekursif. $T$ adalah
+jumlah biaya setiap baris dikalikan frekuensinya. Subbab~\ref{sec:iteratif}
+dan~\ref{sec:rek1} menunjukkan bahwa setiap frekuensi paling besar $2\nV+2\nE+1$. Pada versi
+rekursif, frekuensi pemanggilan $K_{\mathrm{total}}\le 2\nV$ menurut~\eqref{eq:K-total}. Jika
+$\sigma$ adalah jumlah biaya semua baris, maka untuk $\nV\ge 1$:
+\[
+  T(\nV,\nE)\le\sigma\,(2\nV+2\nE+1)\le 3\sigma\,(\nV+\nE).
+\]
+Sebaliknya, $T$ paling sedikit sebesar biaya operasi dasar:
+$T\ge c_{op}(\nV+2\nE)\ge c_{op}(\nV+\nE)$. Jadi $T(\nV,\nE)\in\Theta(\nV+\nE)$ untuk
+\emph{kedua} algoritma (Definisi~\ref{def:dua-peubah}).
+\end{contoh}
+
+\begin{contoh}[Kedalaman logaritmik]\label{ex:log}
+Pada Subbab~\ref{sec:rek2} diperoleh kedalaman $D(n)=\log_b\bigl((b-1)n+1\bigr)$ dengan
+$b\ge 2$. Untuk $n\ge b$:
+$\log_b n\le D(n)\le\log_b(bn)=1+\log_b n\le 2\log_b n$. Jadi $D(n)\in\Theta(\log n)$. Basis
+logaritma tidak memengaruhi kelas, karena $\log_b n=\log_2 n/\log_2 b$.
+\end{contoh}
+
+\begin{contoh}[Membandingkan dengan aturan limit]\label{ex:limit}
+Pada graf rantai, $\Tit(n)=(\alpha+\beta)n+O(1)$ dan $\Trek(n)=\theta n+O(1)$
+(persamaan~\eqref{eq:T-it-rantai} dan~\eqref{eq:T-rantai}). Maka
+$\lim_{n\to\infty}\Trek(n)/\Tit(n)=\theta/(\alpha+\beta)$, sebuah konstanta positif. Menurut
+Teorema~\ref{thm:limit}, keduanya berada di kelas yang sama, $\Theta(n)$; versi rekursif hanya
+lebih lambat dengan faktor konstan. Sebaliknya, varian rekursif naif pada
+Subbab~\ref{sec:rek2} memberi $N(n)=n(n+1)/2$, dan $\lim_{n\to\infty}N(n)/n=\infty$. Jadi
+$N\notin O(n)$; kelasnya $\Theta(n^2)$ (Teorema~\ref{thm:polinom}).
+\end{contoh}
+
+% =====================================================================
+\section{Analisis Matematis Algoritma Iteratif}\label{sec:iteratif}
+% =====================================================================
+
+Subbab ini menerapkan lima langkah analisis algoritma non-rekursif
+(Subbab~\ref{sec:analisis-nonrek}) dan rumus penjumlahan~\eqref{eq:R1}--\eqref{eq:S3} pada
+Algoritma~\ref{alg:iter} dan~\ref{alg:semua}.
+
+\subsection{BFS-Iteratif dari satu sumber}\label{sec:it-satu}
+
+\begin{enumerate}[label={\textbf{Langkah \arabic*.}},leftmargin=*,nosep]
+  \item Ukuran masukan: $\abs{V_s}$ dan $\abs{E_s}$, karena hanya komponen $s$ yang disentuh
+        (Lema~\ref{lem:kunjungan}).
+  \item Operasi dasar: perbandingan $\jarak[v]<0$ pada baris~6.
+  \item Banyak eksekusi bergantung pada $s$ melalui komponennya, sehingga kasus-kasusnya
+        dianalisis terpisah (Subbab~\ref{sec:kasus}). Untuk $s$ yang tetap, banyaknya tidak
+        bergantung pada urutan isi adjacency list.
+  \item Penjumlahan: baris~6 dieksekusi sekali untuk setiap pasangan $(u,v)$ dengan $u$
+        diproses oleh loop \textbf{while} dan $v\in\Adj[u]$:
+        \[
+          \Cit(s)=\sum_{u\in V_s}\ \sum_{v\in\Adj[u]}1 .
+        \]
+  \item Penyederhanaan dengan~\eqref{eq:S3} yang diterapkan pada komponen $G_s$:
+        \[
+          \Cit(s)=\sum_{u\in V_s}\deg(u)=2\abs{E_s}\in\Theta(\abs{E_s}).
+        \]
+\end{enumerate}
+
+Untuk memperoleh fungsi waktu lengkap, setiap baris diberi biaya konstan $c_\ell$ dan
+dihitung frekuensinya (Tabel~\ref{tab:biaya-it}). Loop \textbf{for each} memeriksa kondisinya
+$\deg(u)+1$ kali untuk setiap $u$, termasuk pemeriksaan terakhir yang menghentikan loop.
+
+\begin{table}[!htbp]
+\centering
+\caption{Biaya dan frekuensi setiap baris Algoritma~\ref{alg:iter}.}\label{tab:biaya-it}
+\begin{tabular}{clc}
+\toprule
+Baris & Biaya & Frekuensi \\
+\midrule
+1 & $c_1$ & $1$ \\
+2 & $c_2$ & $1$ \\
+3 & $c_3$ & $\abs{V_s}+1$ \\
+4 & $c_4$ & $\abs{V_s}$ \\
+5 & $c_5$ & $\sum_{u\in V_s}(\deg(u)+1)=2\abs{E_s}+\abs{V_s}$ \\
+6 & $c_6$ & $\sum_{u\in V_s}\deg(u)=2\abs{E_s}$ \\
+7 & $c_7$ & $\abs{V_s}-1$ \\
+8 & $c_8$ & $\abs{V_s}-1$ \\
+9 & $c_9$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Baris~7--8 dieksekusi untuk setiap simpul kecuali $s$. Dengan~\eqref{eq:R1}--\eqref{eq:R2}:
+\begin{align}
+  \Tit(s) &= c_1+c_2+c_3(\abs{V_s}+1)+c_4\abs{V_s}+c_5(2\abs{E_s}+\abs{V_s})+2c_6\abs{E_s}
+             +(c_7+c_8)(\abs{V_s}-1)+c_9 \nonumber\\
+          &= \underbrace{(c_3+c_4+c_5+c_7+c_8)}_{\alpha}\abs{V_s}
+             +\underbrace{2(c_5+c_6)}_{\beta}\abs{E_s}
+             +\underbrace{(c_1+c_2+c_3-c_7-c_8+c_9)}_{\delta}. \label{eq:T-it}
+\end{align}
+Jadi $\Tit(s)=\alpha\abs{V_s}+\beta\abs{E_s}+\delta\in\Theta(\abs{V_s}+\abs{E_s})$. Walaupun
+loop \textbf{for each} bersarang di dalam loop \textbf{while}, totalnya bukan hasil kali kedua
+batas loop, melainkan jumlah panjang adjacency list yang benar-benar dipindai (analisis
+agregat).
+
+\subsection{Penelusuran seluruh graf}\label{sec:it-semua}
+
+Biaya baris Algoritma~\ref{alg:semua} dinyatakan dengan $g_1,\dots,g_6$. Baris~4 dieksekusi
+$\nV$ kali dan baris~5 dieksekusi $q$ kali, masing-masing sekali untuk setiap komponen
+$G_i=(V_i,E_i)$ dengan simpul awal $s_i$. Banyak operasi dasarnya:
+\begin{equation}\label{eq:C-semua}
+  C(\nV,\nE)=\sum_{v=0}^{\nV-1}1+\sum_{i=1}^{q}\Cit(s_i)
+            =\nV+\sum_{i=1}^{q}2\abs{E_i}=\nV+2\nE ,
+\end{equation}
+dengan~\eqref{eq:S1} dan fakta bahwa sisi-sisi komponen membagi habis $E$. Fungsi waktunya,
+dengan $\sum_i\abs{V_i}=\nV$ dan $\sum_i\abs{E_i}=\nE$:
+\begin{align}
+  T_{\mathrm{semua}}(\nV,\nE)
+    &= \sum_{i=1}^{q}\Tit(s_i)+g_1(\nV+1)+g_2+g_3(\nV+1)+g_4\nV+g_5q+g_6 \nonumber\\
+    &= \underbrace{(\alpha+g_1+g_3+g_4)}_{A}\nV+\underbrace{\beta}_{B}\nE
+       +\underbrace{(\delta+g_5)}_{D}q+\underbrace{(g_1+g_2+g_3+g_6)}_{F}. \label{eq:T-semua}
+\end{align}
+Karena $1\le q\le\nV$, $T_{\mathrm{semua}}\in\Theta(\nV+\nE)$ (Contoh~\ref{ex:T-semua}). Suku
+$Dq$ adalah biaya tetap per komponen, misalnya memulai BFS baru dan membuat antrean baru.
+Suku ini penting untuk menjelaskan hasil pengukuran data asli pada
+Subbab~\ref{sec:kesesuaian}.
+
+\subsection{Contoh perhitungan}\label{sec:it-contoh}
+
+\begin{itemize}[nosep]
+  \item \textbf{Bintang} ($n$ sisi): pusat berderajat $n$ dan $n$ daun berderajat $1$, jadi
+        $\sum\deg=n+n=2n$ dan $C=(n+1)+2n=3n+1$.
+  \item \textbf{Rantai} $v_0-v_1-\dots-v_n$: kedua ujung berderajat $1$ dan $n-1$ simpul dalam
+        berderajat $2$. Dengan~\eqref{eq:S1},
+        $\sum\deg=1+\sum_{k=1}^{n-1}2+1=2+2(n-1)=2n$, jadi $C=3n+1$.
+  \item \textbf{Data asli} ($n=9199$): $\nV=3824$, $\nE=3439$, jadi $C=3824+2\cdot 3439=10702$.
+  \item \textbf{BFS dari AGRRES07} (Gambar~\ref{fig:jejak_antrean}): $\abs{V_s}=10$ dan
+        $\abs{E_s}=10$, jadi $\Cit=2\cdot 10=20$ dan $\Tit=10\alpha+10\beta+\delta$.
+\end{itemize}
+Pada graf rantai, \eqref{eq:T-it} dengan $\abs{V_s}=n+1$ dan $\abs{E_s}=n$ memberi
+\begin{equation}\label{eq:T-it-rantai}
+  \Tit^{\mathrm{rantai}}(n)=(\alpha+\beta)\,n+(\alpha+\delta)\in\Theta(n).
+\end{equation}
+
+\subsection{Analisis agregat versus batas kasar}\label{sec:agregat}
+
+Batas kasar ``loop luar paling banyak $\nV$ kali, loop dalam paling banyak $\Delta$ kali''
+memberi $C\le\nV\cdot\Delta\le\nV(\nV-1)\in O(\nV^2)$. Batas ini benar tetapi tidak ketat. Pada
+graf bintang, $\nV\cdot\Delta=(n+1)n$, padahal perbandingan sebenarnya hanya $2n$. Pada data
+asli ($\Delta=12$), $\nV\cdot\Delta=45888$, padahal BFS hanya melakukan $2\nE=6878$
+perbandingan. Penjumlahan derajat yang sebenarnya pada langkah~5 memberi batas ketat
+$\Theta(\nV+\nE)$.
+
+% =====================================================================
+\section[Analisis Matematis Algoritma Rekursif I: Metode Substitusi dan Homogen]{Analisis
+Matematis Algoritma Rekursif I:\\ Metode Substitusi dan Homogen}\label{sec:rek1}
+% =====================================================================
+
+Subbab ini menerapkan lima langkah analisis algoritma rekursif
+(Subbab~\ref{sec:rekurens-teori}). Langkah 1--3 sama dengan versi iteratif: ukuran masukan
+$(\abs{V_s},\abs{E_s})$, operasi dasar perbandingan $\jarak[v]<0$ pada baris~6
+Algoritma~\ref{alg:level}, dan banyak eksekusinya bergantung pada bentuk komponen $s$.
+Langkah~4 dan~5, yaitu menyusun dan menyelesaikan relasi rekurens, dibahas di bawah ini.
+
+\subsection{Relasi rekurens BFS-Level}\label{sec:rekurens}
+
+Tetapkan $s$ dengan $L=L(s)$ level tak kosong $F_0,\dots,F_{L-1}$, serta $F_L=\emptyset$.
+Pemanggilan yang memproses $F_k$ bekerja pada $F_k$ lalu memanggil dirinya untuk $F_{k+1}$
+(Lema~\ref{lem:kunjungan}). Parameter rekursi yang alami adalah $j=L-k$, yaitu banyak level yang
+masih tersisa termasuk level yang sedang diproses. Tulis $d_k=\sum_{u\in F_k}\deg(u)$ untuk
+banyak perbandingan di level $k$.
+
+\paragraph{Banyak perbandingan.}
+\begin{equation}\label{eq:R}
+  R(j)=d_{L-j}+R(j-1)\quad(1\le j\le L),\qquad R(0)=0 .
+\end{equation}
+Kondisi awal $R(0)=0$ menyatakan pemanggilan basis (frontier kosong) yang tidak melakukan
+perbandingan.
+
+\paragraph{Banyak pemanggilan.}
+\begin{equation}\label{eq:K}
+  K(j)=K(j-1)+1\quad(1\le j\le L),\qquad K(0)=1 .
+\end{equation}
+
+\paragraph{Waktu.} Dari Tabel~\ref{tab:biaya-rek}, satu pemanggilan untuk level $k$ berbiaya
+$\lambda+\alpha'\abs{F_k}+\beta'd_k+\eta'\abs{F_{k+1}}$, dengan $\lambda=e_1+e_2+e_3+e_9$,
+$\alpha'=e_3+e_4+e_5$, $\beta'=e_5+e_6$, dan $\eta'=e_7+e_8$. Pemanggilan basis hanya
+menjalankan baris~1--2 dengan biaya $\lambda_0=e_1+e_2$. Jadi
+\begin{equation}\label{eq:T-rekurens}
+  T(j)=\lambda+\alpha'\abs{F_{L-j}}+\beta'd_{L-j}+\eta'\abs{F_{L-j+1}}+T(j-1)
+  \quad(1\le j\le L),\qquad T(0)=\lambda_0 .
+\end{equation}
+
+\begin{table}[!htbp]
+\centering
+\caption{Biaya dan frekuensi setiap baris Algoritma~\ref{alg:level} dalam satu pemanggilan
+yang memproses $F_k\ne\emptyset$.}\label{tab:biaya-rek}
+\begin{tabular}{clc}
+\toprule
+Baris & Biaya & Frekuensi \\
+\midrule
+1 & $e_1$ & $1$ \\
+2 & $e_2$ & $1$ \\
+3 & $e_3$ & $\abs{F_k}+1$ \\
+4 & $e_4$ & $\abs{F_k}$ \\
+5 & $e_5$ & $d_k+\abs{F_k}$ \\
+6 & $e_6$ & $d_k$ \\
+7 & $e_7$ & $\abs{F_{k+1}}$ \\
+8 & $e_8$ & $\abs{F_{k+1}}$ \\
+9 & $e_9$ & $1$ (termasuk ongkos membuat frame pemanggilan baru) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metode substitusi}\label{sec:rek-substitusi}
+
+Relasi~\eqref{eq:R}, \eqref{eq:K}, dan~\eqref{eq:T-rekurens} diselesaikan dengan substitusi
+mundur (Subbab~\ref{sec:substitusi-teori}), lalu hasilnya dapat dibuktikan dengan induksi.
+
+\paragraph{Penyelesaian~\eqref{eq:R}.}
+\begin{align*}
+  R(L) &= d_0+R(L-1)\\
+       &= d_0+d_1+R(L-2)\\
+       &\;\;\vdots\\
+       &= \sum_{k=0}^{i-1}d_k+R(L-i) \qquad\text{(setelah $i$ substitusi)}.
+\end{align*}
+Dengan $i=L$, dan karena frontier membagi habis $V_s$ (Lema~\ref{lem:kunjungan}):
+\[
+  \Crek(s)=R(L)=\sum_{k=0}^{L-1}d_k+R(0)=\sum_{k=0}^{L-1}\ \sum_{u\in F_k}\deg(u)
+  =\sum_{u\in V_s}\deg(u)=2\abs{E_s}.
+\]
+Versi rekursif melakukan perbandingan yang \emph{sama banyak} dengan versi iteratif.
+
+\paragraph{Penyelesaian~\eqref{eq:K}.}
+$K(L)=K(L-1)+1=K(L-2)+2=\dots=K(L-i)+i$. Dengan $i=L$ diperoleh $K(L)=K(0)+L=L+1$, sesuai
+dengan~\eqref{eq:K-satu}.
+
+\paragraph{Contoh pada data nyata.} Gambar~\ref{fig:bfs_level_agrres07} memperlihatkan frontier
+BFS dari R07 (restoran AGRRES07): $L=4$ level tak kosong dengan $\abs{F_k}=1,4,1,4$.
+Tabel~\ref{tab:frontier-agrres07} menghitung~\eqref{eq:R} dan~\eqref{eq:K} langkah demi
+langkah dari kondisi awal. Hasilnya $R(4)=20=2\abs{E_s}$ dan $K(4)=5$, sama dengan banyak
+perbandingan pada Gambar~\ref{fig:jejak_antrean} dan banyak frame pada
+Gambar~\ref{fig:tumpukan_rekursi}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Frontier BFS dari R07 (restoran AGRRES07) beserta nilai relasi rekurens~\eqref{eq:R}
+dan~\eqref{eq:K}. Simpul tujuan diberi nama $D_1,\dots,D_8$ seperti pada
+Gambar~\ref{fig:bfs_level_agrres07}.}\label{tab:frontier-agrres07}
+\begin{tabular}{ccllccc}
+\toprule
+Level $k$ & $j=L-k$ & Frontier $F_k$ & $\deg$ anggota & $d_k$ & $R(j)$ & $K(j)$ \\
+\midrule
+0 & 4 & $\{\text{R07}\}$        & $4$         & 4 & $4+16=20$ & 5 \\
+1 & 3 & $\{D_1,D_2,D_3,D_4\}$   & $1,2,2,1$   & 6 & $6+10=16$ & 4 \\
+2 & 2 & $\{\text{R08}\}$        & $6$         & 6 & $6+4=10$  & 3 \\
+3 & 1 & $\{D_5,D_6,D_7,D_8\}$   & $1,1,1,1$   & 4 & $4+0=4$   & 2 \\
+4 & 0 & $\emptyset$ (basis)     & --          & 0 & $0$       & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Penyelesaian~\eqref{eq:T-rekurens}.}
+Dengan cara yang sama, dan menggunakan $\sum_{k=0}^{L-1}\abs{F_k}=\abs{V_s}$,
+$\sum_{k=0}^{L-1}d_k=2\abs{E_s}$, serta
+$\sum_{k=0}^{L-1}\abs{F_{k+1}}=\abs{V_s}-\abs{F_0}=\abs{V_s}-1$:
+\[
+  T(L)=\sum_{k=0}^{L-1}\bigl(\lambda+\alpha'\abs{F_k}+\beta'd_k+\eta'\abs{F_{k+1}}\bigr)+\lambda_0
+      =\lambda L+\alpha'\abs{V_s}+2\beta'\abs{E_s}+\eta'(\abs{V_s}-1)+\lambda_0 .
+\]
+Ditambah biaya konstan $w$ dari Algoritma~\ref{alg:rek}:
+\begin{equation}\label{eq:T-rek}
+  \Trek(s)=\lambda\,L(s)+(\alpha'+\eta')\abs{V_s}+2\beta'\abs{E_s}+(\lambda_0+w-\eta') .
+\end{equation}
+Dibandingkan dengan~\eqref{eq:T-it}, ada suku tambahan $\lambda L(s)$, yaitu ongkos pemanggilan
+fungsi yang sebanding dengan banyak level.
+
+\subsection{Kasus terburuk: graf rantai}\label{sec:rantai}
+
+Pada rantai $v_0-v_1-\dots-v_n$ dengan $s=v_0$ (simpul pertama yang ditelusuri program),
+$F_k=\{v_k\}$ dan $L=n+1$ (Gambar~\ref{fig:bintang_rantai}(b)). Derajatnya
+$\deg(v_0)=\deg(v_n)=1$ dan $\deg(v_k)=2$ untuk $1\le k\le n-1$. Misalkan $i=n-k$ banyak simpul
+yang tersisa \emph{di belakang} simpul frontier, dan $W(i)$ banyak perbandingan oleh
+pemanggilan yang memproses $\{v_{n-i}\}$ beserta seluruh pemanggilan lanjutannya. Simpul
+terakhir $v_n$ hanya memeriksa satu tetangga, dan pemanggilan basis tidak menambah
+perbandingan, sehingga
+\begin{equation}\label{eq:W}
+  W(i)=W(i-1)+2\quad(1\le i\le n-1),\qquad W(0)=1,
+\end{equation}
+dan total $\Crek^{\mathrm{rantai}}(n)=\deg(v_0)+W(n-1)=1+W(n-1)$.
+
+\paragraph{Substitusi mundur.}
+\[
+  W(i)=W(i-1)+2=\bigl[W(i-2)+2\bigr]+2=W(i-2)+2\cdot 2=\dots=W(i-t)+2t .
+\]
+Dengan $t=i$ diperoleh $W(i)=W(0)+2i=2i+1$. Jadi
+$\Crek^{\mathrm{rantai}}(n)=1+\bigl(2(n-1)+1\bigr)=2n=2\nE$, sesuai dengan
+Lema~\ref{lem:jabat}.
+
+\begin{teorema}\label{thm:W}
+$W(i)=2i+1$ untuk semua $0\le i\le n-1$.
+\end{teorema}
+\begin{proof}
+Basis: $W(0)=1=2\cdot 0+1$. Langkah induksi: jika $W(i-1)=2(i-1)+1$, maka
+$W(i)=W(i-1)+2=2(i-1)+1+2=2i+1$.
+\end{proof}
+
+\paragraph{Banyak pemanggilan.} $K_r(i)=K_r(i-1)+1$ dengan $K_r(0)=2$ (pemanggilan untuk $v_n$
+dan pemanggilan basis). Substitusi memberi $K_r(i)=i+2$, sehingga total pemanggilan adalah
+$1+K_r(n-1)=n+2=\nV+1$. Untuk $n=9199$, nilainya $9201$, sama dengan kolom ``Kedalaman'' pada
+program.
+
+\paragraph{Waktu.} Setiap level dalam memproses satu simpul, dua perbandingan, dan satu
+penemuan, sehingga biayanya $\theta=\lambda+\alpha'+2\beta'+\eta'$. Level terakhir bersama
+pemanggilan basis berbiaya $t_0=\lambda+\alpha'+\beta'+\lambda_0$, dan level~$0$ berbiaya
+$t_s=\lambda+\alpha'+\beta'+\eta'$. Dengan $T_r(i)$ didefinisikan seperti $W(i)$:
+\[
+  T_r(i)=T_r(i-1)+\theta\quad(1\le i\le n-1),\qquad T_r(0)=t_0 .
+\]
+Substitusi mundur memberi $T_r(i)=\theta i+t_0$, sehingga
+\begin{equation}\label{eq:T-rantai}
+  \Trek^{\mathrm{rantai}}(n)=w+t_s+T_r(n-1)=\theta\,n+(w+t_s+t_0-\theta)\in\Theta(n).
+\end{equation}
+Hasil ini sama dengan~\eqref{eq:T-rek} untuk $L=n+1$.
+
+\paragraph{Membuktikan batas dengan substitusi.} Metode substitusi juga dapat membuktikan batas
+asimtotik tanpa rumus tertutup. Tebak $T_r(i)\le c\,(i+1)$ dengan $c=\max\{\theta,t_0\}$.
+Basis: $T_r(0)=t_0\le c$. Langkah: $T_r(i)=T_r(i-1)+\theta\le c\,i+\theta\le c\,i+c=c\,(i+1)$.
+Jadi $T_r(i)\in O(i)$. Dengan tebakan $T_r(i)\ge\theta i$ (basis $T_r(0)=t_0\ge 0$; langkah
+$T_r(i)\ge\theta(i-1)+\theta=\theta i$) diperoleh $T_r(i)\in\Omega(i)$, sehingga
+$T_r(i)\in\Theta(i)$.
+
+\subsection{Kasus terbaik: graf bintang}\label{sec:bintang}
+
+Dengan $s$ di pusat $p$: $F_0=\{p\}$, $F_1$ berisi $n$ daun, dan $L=2$
+(Gambar~\ref{fig:bintang_rantai}(a)). Maka $d_0=\deg(p)=n$ dan $d_1=n\cdot 1=n$. Substitusi
+pada~\eqref{eq:R} dan~\eqref{eq:K}:
+\[
+  R(2)=d_0+R(1)=n+\bigl(d_1+R(0)\bigr)=2n,\qquad K(2)=K(0)+2=3 .
+\]
+Dari~\eqref{eq:T-rek} dengan $L=2$:
+$\Trek^{\mathrm{bintang}}(n)=(\alpha'+2\beta'+\eta')\,n+(2\lambda+\alpha'+\lambda_0+w)$. Ongkos
+pemanggilan $\lambda$ hanya muncul dua kali (konstan), sehingga versi rekursif dan iteratif
+hanya berbeda pada konstanta badan loop.
+
+\subsection{Metode homogen}\label{sec:rek-homogen}
+
+Metode homogen (Teorema~\ref{thm:homogen}) dipakai untuk dua keperluan: menurunkan ukuran
+frontier pada jaringan seimbang, dan memeriksa ulang hasil substitusi pada graf rantai.
+
+\begin{contoh}[Pertumbuhan frontier pada jaringan seimbang]\label{ex:frontier}
+Sebagai kasus tengah antara bintang dan rantai, tinjau jaringan seimbang: setiap simpul di
+level $k$ (kecuali level terdalam) memiliki tepat $b\ge 2$ tetangga baru di level $k+1$.
+Contohnya, restoran mengirim ke $b$ tujuan, dan setiap tujuan juga dilayani $b$ restoran lain.
+Graf ini adalah pohon $b$-ary lengkap dengan tinggi $h$ (Definisi~\ref{def:bentuk-graf}), dan
+$f_k=\abs{F_k}$ memenuhi
+\[
+  f_k-b\,f_{k-1}=0,\qquad f_0=1 .
+\]
+Persamaan karakteristik $r-b=0$ memberi $r=b$, sehingga $f_k=c\,b^k$. Dari $f_0=1$ diperoleh
+$c=1$, jadi $f_k=b^k$. Dengan~\eqref{eq:S2},
+\[
+  \nV=\sum_{k=0}^{h}b^k=\frac{b^{h+1}-1}{b-1}
+  \quad\Longrightarrow\quad
+  L=h+1=\log_b\bigl((b-1)\nV+1\bigr),\qquad K=L+1\in\Theta(\log\nV).
+\]
+Pada jaringan seimbang, kedalaman rekursi hanya tumbuh logaritmik.
+\end{contoh}
+
+\begin{contoh}[Graf rantai dalam bentuk homogen]\label{ex:W-homogen}
+Relasi~\eqref{eq:W} tidak homogen karena ruas kanannya memuat konstanta $2$. Konstanta itu
+dieliminasi dengan menuliskan relasi untuk $i$ dan $i-1$ lalu mengurangkannya:
+\[
+  \begin{aligned}
+    W(i)-W(i-1)&=2\\
+    W(i-1)-W(i-2)&=2
+  \end{aligned}
+  \quad\Longrightarrow\quad
+  W(i)-2W(i-1)+W(i-2)=0\quad(2\le i\le n-1).
+\]
+Persamaan karakteristiknya $r^2-2r+1=(r-1)^2=0$, dengan akar $r=1$ bermultiplisitas $2$.
+Menurut Teorema~\ref{thm:homogen}, $W(i)=(c_1+c_2i)\cdot 1^i=c_1+c_2i$. Kondisi awal $W(0)=1$
+memberi $c_1=1$, dan $W(1)=W(0)+2=3$ memberi $c_2=2$. Jadi $W(i)=2i+1$, sama dengan hasil metode
+substitusi. Dengan cara yang sama, $T_r(i)-2T_r(i-1)+T_r(i-2)=0$ dengan $T_r(0)=t_0$ dan
+$T_r(1)=t_0+\theta$ memberi $T_r(i)=\theta i+t_0$, dan $K_r(i)=i+2$.
+\end{contoh}
+
+% =====================================================================
+\section[Analisis Matematis Algoritma Rekursif II: Metode Non-Homogen dan Perubahan Peubah]{Analisis
+Matematis Algoritma Rekursif II:\\ Metode Non-Homogen dan Perubahan Peubah}\label{sec:rek2}
+% =====================================================================
+
+\subsection{Metode non-homogen}\label{sec:rek-nonhomogen}
+
+Metode non-homogen (Teorema~\ref{thm:nonhomogen}) menyelesaikan relasi yang ruas kanannya tidak
+nol secara langsung, tanpa eliminasi seperti pada Contoh~\ref{ex:W-homogen}. Empat relasi
+berikut diselesaikan dengan cara ini.
+
+\begin{contoh}[Graf rantai, kasus terburuk]\label{ex:rantai-nh}
+$T_r(i)-T_r(i-1)=\theta=\theta\cdot 1^i\cdot i^0$, jadi $\rho=1$ dan $d=0$. Persamaan
+karakteristiknya $(r-1)(r-1)^{1}=(r-1)^2=0$, sehingga $T_r(i)=c_1+c_2i$. Dua nilai awal
+$T_r(0)=t_0$ dan $T_r(1)=t_0+\theta$ memberi $c_1=t_0$ dan $c_2=\theta$.
+
+\emph{Dengan solusi khusus:} $T_r^{(h)}=A\cdot 1^i=A$. Karena $\rho=1$ adalah akar dengan
+multiplisitas $\mu=1$, coba $T_r^{(p)}=B\,i$: $B\,i-B(i-1)=\theta$, jadi $B=\theta$. Maka
+$T_r(i)=A+\theta i$, dan $T_r(0)=t_0$ memberi $A=t_0$. Keduanya menghasilkan
+$T_r(i)=\theta i+t_0$, sehingga $\Trek^{\mathrm{rantai}}(n)=\theta n+O(1)$ seperti
+pada~\eqref{eq:T-rantai}.
+\end{contoh}
+
+\begin{contoh}[Banyak simpul jaringan seimbang]\label{ex:Nh}
+Pohon $b$-ary lengkap dengan tinggi $h$ terdiri atas akar dan $b$ subpohon bertinggi $h-1$:
+\[
+  N_h=b\,N_{h-1}+1\quad(h\ge 1),\qquad N_0=1 .
+\]
+Ruas kanan $1=1^h\cdot h^0$ ($\rho=1$, $d=0$), sehingga persamaan karakteristiknya
+$(r-b)(r-1)=0$ dan $N_h=c_1b^h+c_2$. Dari $N_0=1$ diperoleh $c_1+c_2=1$, dan dari $N_1=b+1$
+diperoleh $c_1b+c_2=b+1$. Maka $c_1=b/(b-1)$ dan $c_2=-1/(b-1)$:
+\[
+  N_h=\frac{b^{h+1}-1}{b-1},
+\]
+sama dengan hasil deret geometri pada Contoh~\ref{ex:frontier}.
+\end{contoh}
+
+\begin{contoh}[Banyak perbandingan pada jaringan seimbang]\label{ex:Ch}
+Pohon bertinggi $h$ memiliki $b$ sisi dari akar ke anak-anaknya ditambah sisi-sisi $b$
+subpohon, sehingga $2\abs{E_h}=b\cdot 2\abs{E_{h-1}}+2b$:
+\[
+  C_h=b\,C_{h-1}+2b\quad(h\ge 1),\qquad C_0=0 .
+\]
+Persamaan karakteristiknya $(r-b)(r-1)=0$, jadi $C_h=c_1b^h+c_2$. Karena $1$ bukan akar $r-b$
+(untuk $b\ge 2$), solusi khusus berupa konstanta: $c_2=b\,c_2+2b$, sehingga $c_2=-2b/(b-1)$.
+Dari $C_0=0$ diperoleh $c_1=2b/(b-1)$. Jadi
+\[
+  C_h=\frac{2b\,(b^h-1)}{b-1}=2\,(N_h-1)=2\nE ,
+\]
+sesuai dengan Lema~\ref{lem:jabat}, karena pohon dengan $N_h$ simpul memiliki $N_h-1$ sisi
+(Lema~\ref{lem:terhubung}).
+\end{contoh}
+
+\begin{contoh}[Varian rekursif naif: alasan pemilihan desain per level]\label{ex:naif}
+Implementasi BFS rekursif yang sering dijumpai memakai satu pemanggilan untuk setiap
+\emph{simpul} dan menyalin antrean pada setiap pemanggilan (misalnya \kode{Q[1:]} atau
+\kode{pop(0)} di Python):
+
+\begin{algo}{\proc{BFS-Rekursif-Naif}$(G,Q,\jarak)$}{alg:naif}
+\begin{algorithmic}[1]
+\State \textbf{if} $Q$ kosong \textbf{then return}
+\State $u\gets Q[0]$;\ \ $Q'\gets Q[1..\abs{Q}-1]$\Comment{menyalin $\abs{Q}-1$ elemen}
+\ForAll{$v\in\Adj[u]$}
+  \If{$\jarak[v]<0$}
+    \State $\jarak[v]\gets\jarak[u]+1$;\ \ tambahkan $v$ ke akhir $Q'$
+  \EndIf
+\EndFor
+\State \proc{BFS-Rekursif-Naif}$(G,Q',\jarak)$
+\end{algorithmic}
+\end{algo}
+
+Pada graf bintang dari pusat, setelah pemanggilan pertama antrean berisi $n$ daun dan tidak ada
+simpul baru yang ditemukan. Misalkan $N(q)$ biaya (dalam satuan salin atau banding) ketika
+antrean berisi $q$ daun. Setiap pemanggilan menyalin $q-1$ elemen dan melakukan satu
+perbandingan, jadi berbiaya $q$ satuan:
+\[
+  N(q)=N(q-1)+q\quad(q\ge 1),\qquad N(0)=0 .
+\]
+Ruas kanan $q=1^q\cdot q$ ($\rho=1$, $d=1$), sehingga persamaan karakteristiknya
+$(r-1)(r-1)^2=(r-1)^3=0$ dan $N(q)=c_1+c_2q+c_3q^2$. Nilai awal $N(0)=0$, $N(1)=1$, dan
+$N(2)=3$ memberi $c_1=0$, $c_2+c_3=1$, dan $2c_2+4c_3=3$, sehingga $c_2=c_3=\tfrac12$:
+\[
+  N(q)=\frac{q(q+1)}{2}\in\Theta(q^2).
+\]
+Jadi pada graf bintang, yang merupakan kasus \emph{terbaik} bagi desain per level (waktu
+$\Theta(n)$ dengan kedalaman 3), varian naif membutuhkan waktu $\Theta(n^2)$ dan kedalaman
+rekursi $n+2$. Karena itu Algoritma~\ref{alg:level} memakai rentang indeks $[\mulai,\akhir)$
+pada satu list bersama: tidak ada penyalinan, dan hanya satu pemanggilan untuk setiap level.
+Perbedaan kelas $\Theta(n)$ dan $\Theta(n^2)$ ini tampak pada Gambar~\ref{fig:pertumbuhan_fungsi}:
+varian naif sudah lebih mahal sejak $n\approx 5{,}37$, dan pada $n=9199$ biayanya $42315400$
+satuan, dibandingkan $27598$ perbandingan pada desain per level.
+\end{contoh}
+
+\subsection{Metode perubahan peubah}\label{sec:rek-peubah}
+
+Metode perubahan peubah (Subbab~\ref{sec:peubah-teori}) dipakai pada jaringan seimbang, yang
+ukuran subpohonnya mengecil secara geometris.
+
+\begin{contoh}[Kedalaman rekursi jaringan seimbang]\label{ex:D}
+Pada pohon $b$-ary lengkap dengan $n$ simpul, setiap subpohon anak akar berisi $(n-1)/b$
+simpul, sehingga banyak level memenuhi
+\[
+  D(n)=D\!\left(\frac{n-1}{b}\right)+1\quad(n>1),\qquad D(1)=1 .
+\]
+Suku ``$-1$'' membuat $n$ tidak dapat langsung diganti dengan $b^k$, sehingga peubah diganti
+dua kali.
+
+\emph{(i) Peubah pertama:} $m=(b-1)n+1$. Untuk $n'=(n-1)/b$ berlaku
+\[
+  m'=(b-1)\,\frac{n-1}{b}+1=\frac{(b-1)n+1}{b}=\frac{m}{b}.
+\]
+Dengan $\hat D(m)=D(n)$:
+\[
+  \hat D(m)=\hat D(m/b)+1,\qquad \hat D(b)=1\quad(n=1\leftrightarrow m=b).
+\]
+\emph{(ii) Peubah kedua:} $m=b^k$ dan $e_k=\hat D(b^k)$:
+\[
+  e_k=e_{k-1}+1\quad(k\ge 2),\qquad e_1=1 .
+\]
+Ini relasi non-homogen dengan $\rho=1$ dan $d=0$, sehingga persamaan karakteristiknya
+$(r-1)^2=0$ dan $e_k=c_1+c_2k$. Dari $e_1=1$ dan $e_2=2$ diperoleh $c_2=1$ dan $c_1=0$, jadi
+$e_k=k$. Dengan kembali ke $k=\log_b m$:
+\[
+  D(n)=\log_b\bigl((b-1)n+1\bigr)\in\Theta(\log n),\qquad K=D(n)+1 .
+\]
+Untuk pohon $b$-ary lengkap, $m=b^{h+1}$ selalu pangkat $b$, sehingga hasil ini eksak tanpa
+Teorema~\ref{thm:mulus}. Hasilnya sama dengan Contoh~\ref{ex:frontier} yang memakai metode
+homogen. Sebagai contoh, untuk $b=2$ dan $n=15$ diperoleh $D=\log_2 16=4$ level dan $K=5$
+pemanggilan.
+\end{contoh}
+
+\begin{contoh}[Banyak perbandingan dinyatakan dalam $n$]\label{ex:C-n}
+Dari Contoh~\ref{ex:Ch}, dalam peubah $n$:
+\[
+  C(n)=b\,C\!\left(\frac{n-1}{b}\right)+2b\quad(n>1),\qquad C(1)=0 .
+\]
+Dengan $m=(b-1)n+1$ dan $\hat C(m)=C(n)$ diperoleh $\hat C(m)=b\,\hat C(m/b)+2b$ dan
+$\hat C(b)=0$. Dengan $m=b^k$ dan $g_k=\hat C(b^k)$:
+\[
+  g_k=b\,g_{k-1}+2b\quad(k\ge 2),\qquad g_1=0 .
+\]
+Persamaan karakteristiknya $(r-b)(r-1)=0$, jadi $g_k=c_1b^k+c_2$. Solusi khusus
+$c_2=-2b/(b-1)$, dan $g_1=0$ memberi $c_1=2/(b-1)$. Jadi $g_k=2(b^k-b)/(b-1)$. Dengan kembali
+ke $b^k=m=(b-1)n+1$:
+\[
+  C(n)=\frac{2\bigl((b-1)n+1-b\bigr)}{b-1}=\frac{2(b-1)(n-1)}{b-1}=2(n-1)\in\Theta(n).
+\]
+Hasil ini sama dengan Lema~\ref{lem:jabat} dan Subbab~\ref{sec:iteratif}: pohon dengan $n$
+simpul memiliki $n-1$ sisi, sehingga $C=2\nE$.
+\end{contoh}
+
+\begin{catatan}[Cek silang dengan Teorema Master]\label{cat:cek-master}
+Untuk $T(n)=aT(n/b)+f(n)$ (Teorema~\ref{thm:master}): pada $D(n)$, $a=1$ dan
+$f(n)=\Theta(1)=\Theta(n^{\log_b 1})$, sehingga kasus~(ii) memberi $D\in\Theta(\log n)$. Pada
+$C(n)$, $a=b$, $n^{\log_b b}=n$, dan $f(n)=\Theta(1)=O(n^{1-\varepsilon})$, sehingga kasus~(i)
+memberi $C\in\Theta(n)$. Keduanya sesuai dengan hasil perubahan peubah. Pergeseran ``$-1$''
+pada argumen $(n-1)/b$ tidak mengubah kelasnya.
+\end{catatan}
+
+Tabel~\ref{tab:rekurens} merangkum semua relasi rekurens yang diselesaikan pada
+Subbab~\ref{sec:rek1} dan~\ref{sec:rek2}, beserta metode dan solusinya.
+
+\begin{table}[H]
+\centering
+\caption{Ringkasan relasi rekurens, metode, dan solusinya.}\label{tab:rekurens}
+\begin{tabularx}{\linewidth}{@{}Yllc@{}}
+\toprule
+Relasi rekurens & Metode & Solusi & Kelas \\
+\midrule
+$R(j)=d_{L-j}+R(j-1)$, $R(0)=0$ & substitusi & $2\abs{E_s}$ & $\Theta(\abs{E_s})$ \\
+$K(j)=K(j-1)+1$, $K(0)=1$ & substitusi & $L+1$ & $\Theta(L)$ \\
+$W(i)=W(i-1)+2$, $W(0)=1$ & substitusi, homogen & $2i+1$ & $\Theta(n)$ \\
+$T_r(i)=T_r(i-1)+\theta$, $T_r(0)=t_0$ & substitusi, non-homogen & $\theta i+t_0$ & $\Theta(n)$ \\
+$f_k=b\,f_{k-1}$, $f_0=1$ & homogen & $b^k$ & -- \\
+$N_h=bN_{h-1}+1$, $N_0=1$ & non-homogen & $(b^{h+1}-1)/(b-1)$ & -- \\
+$C_h=bC_{h-1}+2b$, $C_0=0$ & non-homogen & $2b(b^h-1)/(b-1)$ & $\Theta(n)$ \\
+$N(q)=N(q-1)+q$, $N(0)=0$ & non-homogen & $q(q+1)/2$ & $\Theta(n^2)$ \\
+$D(n)=D((n-1)/b)+1$, $D(1)=1$ & perubahan peubah & $\log_b((b-1)n+1)$ & $\Theta(\log n)$ \\
+$C(n)=bC((n-1)/b)+2b$, $C(1)=0$ & perubahan peubah & $2(n-1)$ & $\Theta(n)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Ringkasan Hasil Analisis Teoretis}\label{sec:ringkasan-teori}
+% =====================================================================
+
+Tabel~\ref{tab:banding} merangkum hasil analisis kedua algoritma.
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan kompleksitas BFS iteratif dan BFS rekursif.}\label{tab:banding}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Aspek & BFS iteratif & BFS rekursif (per level) \\
+\midrule
+Operasi dasar (seluruh graf) & $\nV+2\nE$ & $\nV+2\nE$ \\
+Waktu (seluruh graf) & $A\nV+B\nE+Dq+F\in\Theta(\nV+\nE)$ & sama, ditambah $\lambda K_{\mathrm{total}}$; tetap $\Theta(\nV+\nE)$ \\
+Satu sumber: terbaik / terburuk & $\Theta(1)$ / $\Theta(\nV+\nE)$ & $\Theta(1)$ / $\Theta(\nV+\nE)$ \\
+Kedalaman rekursi & tidak ada & $3$ (bintang), $\Theta(\log\nV)$ (seimbang), $\nV+1$ (rantai) \\
+Ruang tambahan & $\Theta(\nV)$ & $\Theta(\nV)+\Theta(L)$ untuk stack \\
+Graf rantai & $(\alpha+\beta)n+O(1)$ & $\theta n+O(1)$ dengan $\theta=\lambda+\alpha'+2\beta'+\eta'$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Prediksi teori.} Kedua algoritma berada di kelas $\Theta(\nV+\nE)$, sehingga running
+time keduanya tumbuh linear. Perbedaannya hanya pada konstanta. Pada graf rantai,
+\[
+  \lim_{n\to\infty}\frac{\Trek^{\mathrm{rantai}}(n)}{\Tit^{\mathrm{rantai}}(n)}
+  =\frac{\lambda+\alpha'+\eta'+2\beta'}{\alpha+\beta}\approx 1+\frac{\lambda}{\alpha+\beta}
+\]
+jika badan loop kedua versi sama mahalnya, sehingga versi rekursif lebih lambat dengan faktor
+konstan. Pada graf bintang dan data asli, banyak pemanggilan konstan (3) atau mendekati $3q$,
+sehingga rasionya mendekati 1.
+
+Secara konkret, analisis ini menghasilkan empat prediksi yang dapat diuji dengan pengukuran
+pada Bab~\ref{bab:hasil}:
+\begin{enumerate}[label=(P\arabic*),leftmargin=*,nosep]
+  \item \textbf{Kebenaran}: kedua algoritma menghasilkan larik $\jarak$ yang identik pada
+        setiap masukan (Teorema~\ref{thm:bfs-benar}; Subbab~\ref{sec:uji}).
+  \item \textbf{Linearitas}: running time kedua algoritma sebanding dengan $\nV+\nE$, sehingga
+        kemiringan garis $\log T$ terhadap $\log(\nV+\nE)$ mendekati~$1$ pada graf bintang dan
+        rantai.
+  \item \textbf{Biaya per komponen}: pada data asli, suku $Dq$ pada~\eqref{eq:T-semua} membuat
+        waktu per $(\nV+\nE)$ lebih besar daripada graf sintetis yang hanya memiliki satu
+        komponen, dan membuat kurva tampak lebih landai ketika $q$ berhenti bertambah
+        (Tabel~\ref{tab:data-n}).
+  \item \textbf{Faktor konstan rekursi}: rasio $\Trek/\Tit$ lebih besar dari $1$ pada graf
+        rantai (suku $\lambda L$ pada~\eqref{eq:T-rek}), tetapi mendekati $1$ pada graf bintang
+        dan data asli, yang kedalamannya konstan.
+\end{enumerate}
+Kesesuaian keempat prediksi ini dengan hasil pengukuran dibahas pada
+Subbab~\ref{sec:running-time} dan~\ref{sec:kesesuaian}.

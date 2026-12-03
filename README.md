@@ -81,16 +81,33 @@ Catatan pengukuran: resolusi `time.Now()` di Windows sekitar 0,5 ms. Karena itu 
 
 Membuka dan menjalankan ulang notebook memerlukan `pandas`, `matplotlib`, `numpy`, dan kernel Jupyter (`pip install ipykernel`).
 
-## Analisis kompleksitas (LaTeX)
+## Laporan dan analisis kompleksitas (LaTeX)
 
-`laporan/analisis_kompleksitas.tex` berisi analisis kompleksitas untuk laporan: kompleksitas waktu dan ruang, kasus terbaik/terburuk/rata-rata, notasi asimtotik, analisis matematis algoritma iteratif, serta analisis algoritma rekursif dengan metode substitusi, homogen, non-homogen, dan perubahan peubah. `laporan/analisis_kompleksitas.pdf` adalah hasil kompilasinya.
+Folder `laporan/` berisi dua versi laporan dan satu dokumen pendamping:
 
-Kompilasi (dua kali agar daftar isi dan rujukan terisi):
+- `analisis_kompleksitas_v2.tex` → `analisis_kompleksitas_v2.pdf`: laporan tugas besar lengkap (versi 2). Isinya sampul, kata pengantar, abstrak, daftar isi, daftar gambar, daftar tabel, enam bab (Pendahuluan, Landasan Teori, Studi Kasus dan Metodologi, Analisis Kompleksitas, Hasil dan Pembahasan, Kesimpulan dan Saran), daftar pustaka, dan dua lampiran (data pengukuran Python dan pembagian tugas anggota). Seluruh isinya ada dalam satu berkas ini; gambar diambil dari `laporan/gambar/`. Folder `laporan/bab/` hanya berisi draf per bab yang sudah digabung ke berkas utama dan tidak dipakai saat kompilasi.
+- `ex.tex` → `ex.pdf`: dokumen pendamping *Penjelasan dan Penurunan Rumus*. Setiap rumus pada laporan diturunkan langkah demi langkah, lengkap dengan contoh angka dari data.
+- `analisis_kompleksitas.tex` → `analisis_kompleksitas.pdf`: versi 1 (analisis matematis saja), disimpan sebagai arsip. Nama anggotanya masih placeholder di baris `\author{...}`.
+
+Identitas kelompok pada versi 2 (nama, NIM, kelas, kelompok, dosen, program studi, fakultas, universitas, kota) cukup diubah di blok `IDENTITAS KELOMPOK` pada awal `analisis_kompleksitas_v2.tex`. Logo kampus bersifat opsional: simpan sebagai `laporan/gambar/logo.png`.
+
+Semua gambar laporan dibuat ulang dari berkas data dengan perintah berikut (dari folder utama):
+
+```powershell
+python laporan/gambar/buat_gambar.py
+```
+
+Skrip ini hanya membaca berkas di `outputs/` lalu menulis `laporan/gambar/<nama>.pdf` (untuk LaTeX) dan `<nama>.png` (pratinjau). Isi dan angka kunci setiap gambar dijelaskan di `laporan/gambar/DAFTAR_GAMBAR.md`. Grafik lama `outputs/grafik/running_time_go.png` berasal dari pengukuran yang lebih lama sehingga tidak dipakai di laporan.
+
+Kompilasi dari folder `laporan` (laporan dijalankan tiga kali agar daftar isi, daftar gambar/tabel, dan rujukan silang terisi; dokumen pendamping cukup dua kali):
 
 ```powershell
 cd laporan
-pdflatex analisis_kompleksitas.tex
-pdflatex analisis_kompleksitas.tex
+pdflatex analisis_kompleksitas_v2.tex
+pdflatex analisis_kompleksitas_v2.tex
+pdflatex analisis_kompleksitas_v2.tex
+pdflatex ex.tex
+pdflatex ex.tex
 ```
 
-File ini hanya memakai paket standar yang sudah ada di MiKTeX komputer ini, sehingga tidak memunculkan dialog instalasi paket, dan juga bisa dikompilasi di Overleaf. Nama anggota masih berupa placeholder di baris `\author{...}`. Angka pada Tabel 9 diambil dari `outputs/go/running_time_*.csv`; jika program Go dijalankan ulang, perbarui angka tersebut.
+Semua paket yang dipakai sudah terpasang di MiKTeX komputer ini, sehingga tidak muncul dialog instalasi paket. Kompilasi dilakukan dari folder `laporan/` karena gambar dirujuk dari `gambar/`. Angka pengukuran di Bab V dan Lampiran A diambil dari `outputs/go/running_time_*.csv` dan `outputs/running_time_python.csv`. Jika program Go atau notebook dijalankan ulang, perbarui tabelnya, lalu buat ulang gambar dengan skrip di atas. Versi 1 tetap dapat dikompilasi dengan `pdflatex analisis_kompleksitas.tex` (dua kali).
