@@ -71,6 +71,12 @@ Pengujian: `go test ./go/...` (dari folder utama). Tes memastikan hasil pembersi
 
 Catatan pengukuran: resolusi `time.Now()` di Windows sekitar 0,5 ms. Karena itu setiap sampel mengulang penelusuran minimal 20 ms lalu dibagi banyak ulangan, dan yang dilaporkan adalah median dari 5 sampel.
 
+## Versi web
+
+`web/index.html` adalah versi web dari program Go dalam satu berkas HTML, tanpa instalasi dan tanpa koneksi internet. Buka di browser, lalu pilih `Food_Time new.csv`. Berkas dibaca langsung di browser. Keempat menunya sama dengan aplikasi Go; tanpa CSV hanya graf bintang dan graf rantai yang tersedia.
+
+Running time di browser berbeda dari angka Go di laporan karena bahasa dan mesinnya berbeda. Pada graf rantai yang panjang, versi rekursif dapat memenuhi call stack browser; batasnya bergantung pada browser, dan program menampilkan peringatan.
+
 ## Notebook
 
 `bfs_iteratif_vs_rekursif.ipynb` berisi studi kasus, kedua algoritma dalam Python, analisis kompleksitas (termasuk relasi rekurens versi rekursif), uji kebenaran, pengukuran running time, tabel, grafik, analisis perbandingan, dan referensi. Grafiknya disimpan ke `outputs/grafik/`:
