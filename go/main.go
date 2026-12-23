@@ -1,5 +1,5 @@
 // Program terminal untuk membandingkan BFS iteratif dan BFS rekursif pada
-// graf restoran-tujuan. Data dibaca dari file lokal "Food_Time new.csv"
+// graf restoran-tujuan. Data dibaca dari file lokal "data_asli/Food_Time new.csv"
 // (salinan dataset Kaggle "Food Delivery Time").
 package main
 
@@ -22,7 +22,7 @@ type aplikasi struct {
 }
 
 func main() {
-	pathData := flag.String("data", "", "lokasi Food_Time new.csv (bawaan: dicari di folder ini dan folder induk)")
+	pathData := flag.String("data", "", "lokasi Food_Time new.csv (bawaan: dicari di data_asli/ pada folder ini dan folder induk)")
 	outDir := flag.String("out", "", "folder hasil CSV/SVG (bawaan: outputs/go di samping dataset)")
 	flag.Parse()
 
@@ -51,7 +51,10 @@ func main() {
 func cariDataset(diminta string) (string, error) {
 	kandidat := []string{diminta}
 	if diminta == "" {
-		kandidat = []string{"Food_Time new.csv", filepath.Join("..", "Food_Time new.csv")}
+		kandidat = []string{
+			filepath.Join("data_asli", "Food_Time new.csv"),
+			filepath.Join("..", "data_asli", "Food_Time new.csv"),
+		}
 	}
 	for _, k := range kandidat {
 		if _, err := os.Stat(k); err == nil {
