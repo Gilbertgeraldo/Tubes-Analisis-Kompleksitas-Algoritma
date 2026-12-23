@@ -9,7 +9,7 @@
 %  daftar gambar/tabel, dan rujukan silang terisi):
 %      pdflatex tubes_AKA.tex
 %  Seluruh isi bab, daftar pustaka, dan lampiran telah digabung langsung
-%  ke dalam berkas tunggal ini (mandiri tanpa pemanggilan berkas bab/).
+%  ke dalam berkas tunggal ini.
 %  Gambar dirujuk dari folder gambar/, yang tidak disimpan di git.
 %  Gambar dibuat ulang dari data dengan (dari folder TUBES):
 %      python laporan/buat_gambar.py
@@ -24,15 +24,18 @@
 \newcommand{\subjudulLaporan}{Studi Kasus: Jangkauan Restoran pada Dataset \textit{Food Delivery Time}}
 \newcommand{\judulSingkat}{BFS Iteratif vs BFS Rekursif}
 \newcommand{\anggotaSatu}{Gilbert Geraldo}\newcommand{\nimSatu}{103052500054}
-\newcommand{\anggotaDua}{Bennedictus Naruna Damba Prabawa}\newcommand{\nimDua}{}
-\newcommand{\kelas}{Kelas ...}
-\newcommand{\kelompok}{Kelompok ...}
-\newcommand{\dosen}{Nama Dosen Pengampu}
+\newcommand{\anggotaDua}{Benedictus Naruna Damba Prabawa}\newcommand{\nimDua}{103052500065}
+\newcommand{\kelas}{Kelas DS-49-02}
+% Kosongkan {} bila tidak ada; baris terkait otomatis tidak ditampilkan.
+\newcommand{\kelompok}{}
+\newcommand{\dosen}{}
 \newcommand{\matakuliah}{Analisis Kompleksitas Algoritma}
-\newcommand{\prodi}{Program Studi ...}
-\newcommand{\fakultas}{Fakultas ...}
-\newcommand{\universitas}{Universitas ...}
-\newcommand{\kotaLaporan}{Kota}
+\newcommand{\prodi}{Program Studi S1 Sains Data}
+\newcommand{\fakultas}{Fakultas Informatika}
+\newcommand{\universitas}{Universitas Telkom}
+\newcommand{\kotaLaporan}{Bandung}
+% Tanggal tetap agar tidak berubah setiap kompilasi.
+\newcommand{\tanggalLaporan}{20 Desember 2026}
 \newcommand{\semester}{Semester Ganjil 2026/2027}
 \newcommand{\tahunLaporan}{2026}
 % Logo kampus (opsional): simpan sebagai gambar/logo.png atau gambar/logo.pdf.
@@ -43,6 +46,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+\usepackage{etoolbox}
 \usepackage[indonesian]{babel}
 \usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
@@ -65,7 +69,7 @@
 
 \hypersetup{
   pdftitle={\judulLaporan},
-  pdfauthor={\anggotaSatu{} (\nimSatu), \anggotaDua},
+  pdfauthor={\anggotaSatu{} (\nimSatu), \anggotaDua{} (\nimDua)},
   pdfsubject={Laporan Tugas Besar \matakuliah},
   pdfkeywords={BFS, breadth-first search, iteratif, rekursif, kompleksitas, graf, relasi rekurens}
 }
@@ -271,9 +275,7 @@
   \vfill
   \IfFileExists{gambar/logo.pdf}{\includegraphics[width=4.2cm]{gambar/logo.pdf}}{%
     \IfFileExists{gambar/logo.png}{\includegraphics[width=4.2cm]{gambar/logo.png}}{%
-      {\color{black!45}\setlength{\fboxrule}{0.6pt}%
-       \fbox{\parbox[c][4cm][c]{4.2cm}{\centering\small Logo kampus\\[2pt]
-       \footnotesize simpan sebagai\\ \texttt{gambar/logo.png}}}}}}
+      {}}}
   \vfill
   {\normalsize Disusun oleh:\par}
   \vspace{0.3cm}
@@ -283,8 +285,8 @@
     \anggotaDua  & \nimDua  \\
   \end{tabular}\par}
   \vspace{0.6cm}
-  {\normalsize \kelas \quad$\cdot$\quad \kelompok\par}
-  {\normalsize Dosen Pengampu: \dosen\par}
+  {\normalsize \kelas\ifdefempty{\kelompok}{}{\quad$\cdot$\quad\kelompok}\par}
+  \ifdefempty{\dosen}{}{{\normalsize Dosen Pengampu: \dosen\par}}
   \vfill
   {\large\bfseries \MakeUppercase{\prodi}\par}
   {\large\bfseries \MakeUppercase{\fakultas}\par}
@@ -313,7 +315,7 @@ data dan pemodelan graf, analisis kompleksitas waktu dan ruang secara matematis,
 penyelesaian relasi rekurens dengan beberapa metode, serta pengukuran \emph{running time}
 pada program yang ditulis dalam bahasa Go dan Python.
 
-Penulis mengucapkan terima kasih kepada \dosen{} selaku dosen pengampu mata kuliah
+Penulis mengucapkan terima kasih kepada \ifdefempty{\dosen}{dosen pengampu}{\dosen{} selaku dosen pengampu} mata kuliah
 \matakuliah{} atas bimbingan dan materi yang diberikan selama perkuliahan, serta kepada
 semua pihak yang telah membantu penyusunan laporan ini.
 
@@ -324,7 +326,7 @@ dalam memahami cara menganalisis dan membandingkan algoritma iteratif dan rekurs
 \vspace{1.2cm}
 \begin{flushright}
 \begin{tabular}{@{}c@{}}
-  \kotaLaporan, \today\\[2.2cm]
+  \kotaLaporan, \tanggalLaporan\\[2.2cm]
   Penulis
 \end{tabular}
 \end{flushright}
@@ -3318,7 +3320,7 @@ Tabel~\ref{tab:tugas} dan daftar pekerjaan pada Tabel~\ref{tab:pekerjaan}.
 No & Nama / NIM & Tugas utama & Kontribusi \\
 \midrule
 1 & \makecell[l]{\anggotaSatu\\\nimSatu} & Pembersihan data, pemodelan graf, implementasi aplikasi Go \& Python, dan penyusunan laporan & 50\,\% \\
-2 & \anggotaDua & Analisis kompleksitas, relasi rekurens, pengukuran \emph{running time}, visualisasi, dan penyusunan bahan presentasi & 50\,\% \\
+2 & \makecell[l]{\anggotaDua\\\nimDua} & Analisis kompleksitas, relasi rekurens, pengukuran \emph{running time}, visualisasi, dan penyusunan bahan presentasi & 50\,\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
