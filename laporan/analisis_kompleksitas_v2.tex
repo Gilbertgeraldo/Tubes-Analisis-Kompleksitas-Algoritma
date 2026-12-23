@@ -24,18 +24,17 @@
 \newcommand{\subjudulLaporan}{Studi Kasus: Jangkauan Restoran pada Dataset \textit{Food Delivery Time}}
 \newcommand{\judulSingkat}{BFS Iteratif vs BFS Rekursif}
 \newcommand{\anggotaSatu}{Gilbert Geraldo}\newcommand{\nimSatu}{103052500054}
-\newcommand{\anggotaDua}{Bennedictus Naruna Damba Prabawa}\newcommand{\nimDua}{}
-\newcommand{\kelas}{Kelas ...}
-\newcommand{\kelompok}{Kelompok ...}
-\newcommand{\dosen}{Nama Dosen Pengampu}
+\newcommand{\anggotaDua}{Bennedictus Naruna Damba Prabawa}\newcommand{\nimDua}{103052500065}
+\newcommand{\kelas}{DS-499-02}
+\newcommand{\kelompok}{14}
+\newcommand{\dosen}{Fauzan Firdaus, S.Kom., M.T.}
 \newcommand{\matakuliah}{Analisis Kompleksitas Algoritma}
-\newcommand{\prodi}{Program Studi ...}
-\newcommand{\fakultas}{Fakultas ...}
-\newcommand{\universitas}{Universitas ...}
-\newcommand{\kotaLaporan}{Kota}
+\newcommand{\prodi}{Program Studi Sains Data}
+\newcommand{\fakultas}{Fakultas Informatika}
+\newcommand{\universitas}{Universitas Telkom}
 \newcommand{\semester}{Semester Ganjil 2026/2027}
 \newcommand{\tahunLaporan}{2026}
-% Logo kampus (opsional): simpan sebagai gambar/logo.png atau gambar/logo.pdf.
+% Logo Telkom University: gambar/logo.png (sumber: Wikimedia Commons).
 
 % =====================================================================
 %  PAKET (semua sudah terpasang di MiKTeX komputer ini; juga ada di Overleaf)
@@ -65,7 +64,7 @@
 
 \hypersetup{
   pdftitle={\judulLaporan},
-  pdfauthor={\anggotaSatu{} (\nimSatu), \anggotaDua},
+  pdfauthor={\anggotaSatu{} (\nimSatu), \anggotaDua{} (\nimDua)},
   pdfsubject={Laporan Tugas Besar \matakuliah},
   pdfkeywords={BFS, breadth-first search, iteratif, rekursif, kompleksitas, graf, relasi rekurens}
 }
@@ -275,15 +274,20 @@
        \fbox{\parbox[c][4cm][c]{4.2cm}{\centering\small Logo kampus\\[2pt]
        \footnotesize simpan sebagai\\ \texttt{gambar/logo.png}}}}}}
   \vfill
-  {\normalsize Disusun oleh:\par}
-  \vspace{0.3cm}
-  {\normalsize
+  {\large\bfseries Disusun oleh:\par}
+  \vspace{0.2cm}
+  {\normalsize Kelompok \kelompok{} \textbar{} Kelas \kelas\par}
+  \vspace{0.35cm}
+  {\normalsize\renewcommand{\arraystretch}{1.25}%
   \begin{tabular}{@{}l@{\hspace{1.5cm}}l@{}}
+    \toprule
+    \textbf{Nama} & \textbf{NIM} \\
+    \midrule
     \anggotaSatu & \nimSatu \\
     \anggotaDua  & \nimDua  \\
+    \bottomrule
   \end{tabular}\par}
-  \vspace{0.6cm}
-  {\normalsize \kelas \quad$\cdot$\quad \kelompok\par}
+  \vspace{0.5cm}
   {\normalsize Dosen Pengampu: \dosen\par}
   \vfill
   {\large\bfseries \MakeUppercase{\prodi}\par}
@@ -295,39 +299,6 @@
 % ------------------------- BAGIAN AWAL -------------------------------
 \pagenumbering{roman}
 \setcounter{page}{2}
-% =====================================================================
-%  KATA PENGANTAR
-% =====================================================================
-\chapter*{Kata Pengantar}
-\phantomsection
-\addcontentsline{toc}{chapter}{Kata Pengantar}
-
-Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa karena atas rahmat dan
-karunia-Nya laporan tugas besar mata kuliah \matakuliah{} yang berjudul
-``\judulLaporan'' ini dapat diselesaikan.
-
-Laporan ini membandingkan dua bentuk algoritma \emph{Breadth-First Search} (BFS), yaitu
-bentuk iteratif dan bentuk rekursif, untuk menentukan jangkauan restoran pada graf yang
-dibangun dari dataset \textit{Food Delivery Time}. Pembahasannya mencakup pembersihan
-data dan pemodelan graf, analisis kompleksitas waktu dan ruang secara matematis,
-penyelesaian relasi rekurens dengan beberapa metode, serta pengukuran \emph{running time}
-pada program yang ditulis dalam bahasa Go dan Python.
-
-Penulis mengucapkan terima kasih kepada \dosen{} selaku dosen pengampu mata kuliah
-\matakuliah{} atas bimbingan dan materi yang diberikan selama perkuliahan, serta kepada
-semua pihak yang telah membantu penyusunan laporan ini.
-
-Penulis menyadari bahwa laporan ini masih memiliki kekurangan. Kritik dan saran yang
-membangun sangat penulis harapkan. Semoga laporan ini bermanfaat bagi pembaca, khususnya
-dalam memahami cara menganalisis dan membandingkan algoritma iteratif dan rekursif.
-
-\vspace{1.2cm}
-\begin{flushright}
-\begin{tabular}{@{}c@{}}
-  \kotaLaporan, \today\\[2.2cm]
-  Penulis
-\end{tabular}
-\end{flushright}
 % =====================================================================
 %  ABSTRAK
 % =====================================================================
@@ -3317,8 +3288,8 @@ Tabel~\ref{tab:tugas} dan daftar pekerjaan pada Tabel~\ref{tab:pekerjaan}.
 \toprule
 No & Nama / NIM & Tugas utama & Kontribusi \\
 \midrule
-1 & \makecell[l]{\anggotaSatu\\\nimSatu} & Pembersihan data, pemodelan graf, implementasi aplikasi Go \& Python, dan penyusunan laporan & 50\,\% \\
-2 & \anggotaDua & Analisis kompleksitas, relasi rekurens, pengukuran \emph{running time}, visualisasi, dan penyusunan bahan presentasi & 50\,\% \\
+1 & \makecell[tl]{\anggotaSatu\\\nimSatu} & Pembersihan data, pemodelan graf, implementasi aplikasi Go \& Python, dan penyusunan laporan & 50\,\% \\
+2 & \makecell[tl]{\anggotaDua\\\nimDua} & Analisis kompleksitas, relasi rekurens, pengukuran \emph{running time}, visualisasi, dan penyusunan bahan presentasi & 50\,\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
