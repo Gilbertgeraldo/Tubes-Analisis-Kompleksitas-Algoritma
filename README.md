@@ -1,6 +1,6 @@
 # Analisis BFS Food Delivery Time
 
-Data dibaca dari file lokal `Food_Time new.csv` di folder ini. Semua program (Python, Go, dan notebook) membaca file tersebut dan tidak mengunduh apa pun dari internet. File ini salinan utuh dataset [Food Delivery Time di Kaggle](https://www.kaggle.com/datasets/willianoliveiragibin/food-delivery-time); link tersebut hanya dicantumkan sebagai referensi asal data. File CSV tidak diubah. Program Python hanya membutuhkan Python 3.9 atau lebih baru; tidak ada paket tambahan.
+Data dibaca dari file lokal `data_asli/Food_Time new.csv`. Semua program (Python, Go, dan notebook) membaca file tersebut dan tidak mengunduh apa pun dari internet. File ini salinan utuh dataset [Food Delivery Time di Kaggle](https://www.kaggle.com/datasets/willianoliveiragibin/food-delivery-time); link tersebut hanya dicantumkan sebagai referensi asal data. File CSV tidak diubah. Program Python hanya membutuhkan Python 3.9 atau lebih baru; tidak ada paket tambahan.
 
 ## Menjalankan
 
@@ -48,7 +48,7 @@ Dengan adjacency list, satu BFS memerlukan waktu `O(V + E)` dan penyimpanan graf
 
 ## Aplikasi Go: BFS iteratif vs rekursif
 
-Folder `go/` berisi aplikasi terminal (Go 1.22 atau lebih baru, tanpa paket tambahan) untuk tugas besar Analisis Kompleksitas Algoritma.
+Folder `go/` berisi aplikasi terminal (Go 1.25.1 atau lebih baru karena `go.work` memintanya; tanpa paket tambahan) untuk tugas besar Analisis Kompleksitas Algoritma.
 
 Dari folder utama `TUBES`:
 
@@ -71,6 +71,12 @@ Pengujian: `go test ./go/...` (dari folder utama). Tes memastikan hasil pembersi
 
 Catatan pengukuran: resolusi `time.Now()` di Windows sekitar 0,5 ms. Karena itu setiap sampel mengulang penelusuran minimal 20 ms lalu dibagi banyak ulangan, dan yang dilaporkan adalah median dari 5 sampel.
 
+## Versi web
+
+`web/index.html` adalah versi web dari program Go dalam satu berkas HTML, tanpa instalasi dan tanpa koneksi internet. Buka di browser, lalu pilih `data_asli/Food_Time new.csv`. Berkas dibaca langsung di browser. Keempat menunya sama dengan aplikasi Go; tanpa CSV hanya graf bintang dan graf rantai yang tersedia.
+
+Running time di browser berbeda dari angka Go di laporan karena bahasa dan mesinnya berbeda. Pada graf rantai yang panjang, versi rekursif dapat memenuhi call stack browser; batasnya bergantung pada browser, dan program menampilkan peringatan.
+
 ## Notebook
 
 `bfs_iteratif_vs_rekursif.ipynb` berisi studi kasus, kedua algoritma dalam Python, analisis kompleksitas (termasuk relasi rekurens versi rekursif), uji kebenaran, pengukuran running time, tabel, grafik, analisis perbandingan, dan referensi. Grafiknya disimpan ke `outputs/grafik/`:
@@ -81,31 +87,37 @@ Catatan pengukuran: resolusi `time.Now()` di Windows sekitar 0,5 ms. Karena itu 
 
 Membuka dan menjalankan ulang notebook memerlukan `pandas`, `matplotlib`, `numpy`, dan kernel Jupyter (`pip install ipykernel`).
 
+## Poster
+
+`poster/index.html` adalah poster ringkasan tugas besar dalam satu berkas HTML. Buka di browser; untuk dicetak, pilih Print dengan ukuran A1 (sudah diatur lewat `@page`). Angka grafiknya diambil dari `outputs/go/running_time_*.csv`.
+
 ## Laporan dan analisis kompleksitas (LaTeX)
 
 Folder `laporan/` berisi dua versi laporan dan satu dokumen pendamping:
 
-- `analisis_kompleksitas_v2.tex` → `analisis_kompleksitas_v2.pdf`: laporan tugas besar lengkap (versi 2). Isinya sampul, kata pengantar, abstrak, daftar isi, daftar gambar, daftar tabel, enam bab (Pendahuluan, Landasan Teori, Studi Kasus dan Metodologi, Analisis Kompleksitas, Hasil dan Pembahasan, Kesimpulan dan Saran), daftar pustaka, dan dua lampiran (data pengukuran Python dan pembagian tugas anggota). Seluruh isinya ada dalam satu berkas ini; gambar diambil dari `laporan/gambar/`. Folder `laporan/bab/` hanya berisi draf per bab yang sudah digabung ke berkas utama dan tidak dipakai saat kompilasi.
+- `tubes_AKA.tex` → `tubes_AKA.pdf`: laporan tugas besar lengkap (versi 2). Isinya sampul, abstrak, daftar isi, daftar gambar, daftar tabel, enam bab (Pendahuluan, Landasan Teori, Studi Kasus dan Metodologi, Analisis Kompleksitas, Hasil dan Pembahasan, Kesimpulan dan Saran), daftar pustaka, dan dua lampiran (data pengukuran Python dan pembagian tugas anggota). Seluruh isinya ada dalam satu berkas ini; gambar diambil dari `laporan/gambar/`.
 - `ex.tex` → `ex.pdf`: dokumen pendamping *Penjelasan dan Penurunan Rumus*. Setiap rumus pada laporan diturunkan langkah demi langkah, lengkap dengan contoh angka dari data.
 - `analisis_kompleksitas.tex` → `analisis_kompleksitas.pdf`: versi 1 (analisis matematis saja), disimpan sebagai arsip. Nama anggotanya masih placeholder di baris `\author{...}`.
 
-Identitas kelompok pada versi 2 (nama, NIM, kelas, kelompok, dosen, program studi, fakultas, universitas, kota) cukup diubah di blok `IDENTITAS KELOMPOK` pada awal `analisis_kompleksitas_v2.tex`. Logo kampus bersifat opsional: simpan sebagai `laporan/gambar/logo.png`.
+Identitas kelompok pada versi 2 (nama, NIM, kelas, kelompok, dosen, program studi, fakultas, universitas) cukup diubah di blok `IDENTITAS KELOMPOK` pada awal `tubes_AKA.tex`. Isian yang dikosongkan (misalnya kelompok atau dosen) otomatis tidak ditampilkan. Logo kampus ada di `laporan/gambar/logo.png`; tanpa berkas itu sampul tampil tanpa logo.
 
 Semua gambar laporan dibuat ulang dari berkas data dengan perintah berikut (dari folder utama):
 
 ```powershell
-python laporan/gambar/buat_gambar.py
+python laporan/buat_gambar.py
 ```
 
-Skrip ini hanya membaca berkas di `outputs/` lalu menulis `laporan/gambar/<nama>.pdf` (untuk LaTeX) dan `<nama>.png` (pratinjau). Isi dan angka kunci setiap gambar dijelaskan di `laporan/gambar/DAFTAR_GAMBAR.md`. Grafik lama `outputs/grafik/running_time_go.png` berasal dari pengukuran yang lebih lama sehingga tidak dipakai di laporan.
+Skrip ini hanya membaca berkas di `outputs/` lalu menulis `laporan/gambar/<nama>.pdf` (untuk LaTeX) dan `<nama>.png` (pratinjau). Isi dan angka kunci setiap gambar dijelaskan di `laporan/DAFTAR_GAMBAR.md`. Grafik lama `outputs/grafik/running_time_go.png` berasal dari pengukuran yang lebih lama sehingga tidak dipakai di laporan.
+
+Folder `laporan/gambar/` tidak disimpan di GitHub, kecuali `logo.png`. Jalankan skrip di atas sekali sebelum kompilasi; tanpa itu, laporan tetap terkompilasi tetapi gambarnya diganti kotak "belum tersedia".
 
 Kompilasi dari folder `laporan` (laporan dijalankan tiga kali agar daftar isi, daftar gambar/tabel, dan rujukan silang terisi; dokumen pendamping cukup dua kali):
 
 ```powershell
 cd laporan
-pdflatex analisis_kompleksitas_v2.tex
-pdflatex analisis_kompleksitas_v2.tex
-pdflatex analisis_kompleksitas_v2.tex
+pdflatex tubes_AKA.tex
+pdflatex tubes_AKA.tex
+pdflatex tubes_AKA.tex
 pdflatex ex.tex
 pdflatex ex.tex
 ```

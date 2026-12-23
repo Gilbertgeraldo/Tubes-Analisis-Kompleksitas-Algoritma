@@ -12,7 +12,7 @@ from pathlib import Path
 from statistics import median
 
 
-DATASET = Path(__file__).with_name("Food_Time new.csv")
+DATASET = Path(__file__).parent / "data_asli" / "Food_Time new.csv"
 OUTPUT_DIR = Path(__file__).with_name("outputs")
 PERSON_ID = re.compile(r"^([A-Z]+)(RES\d+)DEL\d+$")
 COORDINATE = re.compile(r"^-?\d+(?:\.\d+)*$")
@@ -299,9 +299,9 @@ def run(input_path: Path, output_dir: Path, requested_restaurant: str | None) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=DATASET, help="Local dataset CSV (default: Food_Time new.csv in this folder)")
+    parser.add_argument("--input", type=Path, default=DATASET, help="Local dataset CSV (default: data_asli/Food_Time new.csv)")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR, help="Directory for analysis files")
-    parser.add_argument("--restaurant", help="Restaurant ID, e.g. CHENRES12; default is the most directly connected")
+    parser.add_argument("--restaurant", help="Restaurant ID, e.g. CHENRES12; default is the restaurant that gains the most destinations through other restaurants")
     args = parser.parse_args()
     results = run(args.input, args.output_dir, args.restaurant)
     print(json.dumps({

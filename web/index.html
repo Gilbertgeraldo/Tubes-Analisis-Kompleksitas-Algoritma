@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BFS Iteratif vs BFS Rekursif: Jangkauan Restoran</title>
+<style>
+/* ===================================================================
+   GAYA
+   Biru = BFS iteratif, peach = BFS rekursif, hijau = hasil sah,
+   lavender = info, peringatan, dan aksi yang netral terhadap algoritma.
+   =================================================================== */
+:root {
+  --latar: #1c1e26;
+  --kartu: #252834;
+  --isian: #1f222c;
+  --garis: #343849;
+  --garis2: #4a5069;
+  --teks: #e4e6f0;
+  --teks2: #9fa4b8;
+  --iteratif: #89b4fa;
+  --rekursif: #fab387;
+  --sukses: #a6e3a1;
+  --info: #cba6f7;
+  --aksen: var(--info);
+  --judul: "Bahnschrift", "DIN Alternate", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --isi: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --kode: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--latar); color: var(--teks);
+  font: 15px/1.55 var(--isi);
+}
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--judul); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 23px; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.redup { color: var(--teks2); }
+.kecil { font-size: 13px; }
+.lebar { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.p-it { --aksen: var(--iteratif); }
+.p-rek { --aksen: var(--rekursif); }
+
+:focus-visible { outline: 2px solid var(--aksen); outline-offset: 2px; }
+
+/* ---- Kepala ---- */
+.kepala { padding: 22px 0 16px; }
+.kepala .lebar { display: flex; gap: 16px 32px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.kepala p { color: var(--teks2); margin-top: 3px; }
+.status-data { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.status-data dl { display: flex; gap: 18px; margin: 0; flex-wrap: wrap; }
+.status-data dt { font-size: 12.5px; color: var(--teks2); }
+.status-data dd { margin: 0; font-weight: 600; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-data dd.ok { color: var(--sukses); }
+
+/* ---- Tab ---- */
+.tab-bar { position: sticky; top: 0; z-index: 5; background: var(--latar); border-bottom: 1px solid var(--garis); }
+.tab-bar .lebar { display: flex; gap: 4px; }
+.tab {
+  display: flex; gap: 9px; align-items: center; background: none; border: 0; cursor: pointer;
+  padding: 12px 16px 11px; color: var(--teks2); border-bottom: 3px solid transparent; margin-bottom: -1px;
+  font-family: var(--judul); font-size: 16px;
+}
+.tab:hover { color: var(--teks); }
+.tab[aria-selected="true"] { color: var(--teks); border-bottom-color: var(--aksen); }
+.tab b {
+  font-weight: 600; font-size: 13px; width: 21px; height: 21px; line-height: 21px; text-align: center;
+  border-radius: 5px; background: var(--garis); color: var(--teks2);
+}
+.tab[aria-selected="true"] b { background: var(--aksen); color: var(--latar); }
+
+main { padding: 22px 0 56px; }
+
+/* ---- Kartu dan tata letak ---- */
+.kartu { background: var(--kartu); border: 1px solid var(--garis); border-radius: 10px; padding: 18px 20px; min-width: 0; }
+.kartu > h3 + * { margin-top: 12px; }
+.tumpuk { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.dua-kolom { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 16px; align-items: start; }
+.belah { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+
+.kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 12px; }
+.kpi > div { background: var(--kartu); border: 1px solid var(--garis); border-radius: 10px; padding: 13px 16px 14px; min-width: 0; }
+.kpi .label { font-size: 13px; color: var(--teks2); line-height: 1.35; }
+.kpi .nilai { font-family: var(--judul); font-size: 27px; font-weight: 600; line-height: 1.25; margin-top: 3px; }
+.kpi .nilai small { font-size: 16px; font-weight: 500; color: var(--teks2); }
+.kpi .ket { font-size: 12.5px; color: var(--teks2); line-height: 1.4; margin-top: 3px; }
+.kpi .utama .nilai { color: var(--aksen); }
+
+/* ---- Formulir ---- */
+.formulir { display: grid; gap: 15px; }
+.isian label, .isian .label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; }
+.isian input:not([type=range]), .isian select {
+  width: 100%; background: var(--isian); border: 1px solid var(--garis2); border-radius: 6px; padding: 8px 10px; min-height: 40px;
+}
+.isian input::placeholder { color: var(--teks2); opacity: 1; }
+.isian input[type=range] { width: 100%; margin: 9px 0 0; accent-color: var(--aksen); }
+.isian .bantu { font-size: 12.5px; color: var(--teks2); margin-top: 5px; line-height: 1.45; }
+.isian .galat { font-size: 13px; color: var(--info); margin-top: 5px; line-height: 1.4; }
+.isian [aria-invalid="true"] { border-color: var(--info) !important; }
+.tombol {
+  background: var(--aksen); color: #1c1e26; border: 1px solid transparent; border-radius: 6px; font-weight: 600;
+  padding: 9px 16px; min-height: 42px; cursor: pointer;
+}
+.tombol:hover:not(:disabled) { filter: brightness(1.08); }
+.tombol:disabled { opacity: .5; cursor: default; }
+.tombol.garis { background: transparent; color: var(--teks); border-color: var(--garis2); font-weight: 500; min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.tombol.garis:hover:not(:disabled) { border-color: var(--teks2); filter: none; }
+.tombol.tautan { background: none; border: 0; color: var(--info); padding: 4px 2px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 500; font-size: 14px; }
+
+pre {
+  margin: 0; font: 12.5px/1.65 var(--kode); overflow-x: auto; color: var(--teks2); tab-size: 2;
+}
+pre .dasar { color: var(--aksen); }
+
+/* ---- Tabel ---- */
+.gulung { overflow: auto; }
+.gulung.tinggi { max-height: 430px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; font-size: 13px; color: var(--teks2); }
+.gulung.tinggi th { position: sticky; top: 0; background: var(--kartu); }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--garis); vertical-align: top; }
+th:first-child, td:first-child { padding-left: 2px; }
+td.angka, th.angka { text-align: right; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+.tabel-ukur td { white-space: nowrap; }
+.sama { color: var(--sukses); }
+.awas { color: var(--info); }
+td.koord { font-size: 14px; }
+.kpi .penuh { font-size: 18px; color: var(--info); }
+
+/* ---- Unggah ---- */
+.sambut { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+.jatuhkan {
+  border: 1.5px dashed var(--garis2); border-radius: 10px; background: var(--kartu); padding: 44px 28px;
+  display: grid; gap: 13px; justify-items: start; align-content: center; min-height: 330px;
+}
+.jatuhkan.di-atas { border-color: var(--info); background: #2b2d3d; }
+.jatuhkan h2 { font-size: 25px; }
+.jatuhkan p { max-width: 54ch; }
+.pesan-muat { min-height: 24px; }
+.menu-awal { grid-column: 1 / -1; }
+.menu-awal ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px 24px; margin: 14px 0 2px; padding: 0; list-style: none; counter-reset: menu; }
+.menu-awal li { counter-increment: menu; border-top: 2px solid var(--aksen); padding-top: 9px; }
+.menu-awal li b::before { content: counter(menu) ". "; }
+.menu-awal li span { display: block; font-size: 13px; color: var(--teks2); }
+.bentuk { display: grid; gap: 18px; }
+.bentuk > div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 16px; align-items: center; }
+.bentuk svg { width: 124px; height: auto; display: block; }
+
+/* ---- Diagram level dan larik ---- */
+.diagram svg { display: block; width: 100%; height: auto; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--teks2); margin-top: 10px; }
+.legenda span { display: inline-flex; align-items: center; gap: 7px; }
+.larik { display: flex; flex-wrap: wrap; gap: 12px 8px; }
+.segmen .sel-sel { display: flex; flex-wrap: wrap; gap: 2px; }
+.sel { min-width: 31px; text-align: center; }
+.sel b {
+  display: block; font-weight: 600; font-size: 13px; padding: 4px 7px; background: var(--garis); border-radius: 3px; line-height: 1.4;
+}
+.sel.r b { background: var(--aksen); color: var(--latar); }
+.sel i { display: block; font-style: normal; font-size: 11px; color: var(--teks2); font-variant-numeric: tabular-nums; }
+.segmen .rentang { border-top: 2px solid var(--aksen); margin-top: 3px; padding-top: 3px; font-size: 12px; color: var(--teks2); white-space: nowrap; }
+.segmen.basis .sel b { background: none; box-shadow: inset 0 0 0 1px var(--garis2); color: var(--teks2); }
+
+/* ---- Bandingkan ---- */
+.skenario { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0; }
+.skenario legend { font-size: 13.5px; font-weight: 600; margin-bottom: 7px; padding: 0; }
+.skenario label {
+  position: relative; display: grid; gap: 4px; align-content: start; padding: 11px 13px 12px; border: 1px solid var(--garis2); border-radius: 8px; cursor: pointer; background: var(--isian);
+}
+.skenario input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+.skenario label:has(input:checked) { border-color: var(--info); box-shadow: inset 0 0 0 1px var(--info); }
+.skenario label:has(input:focus-visible) { outline: 2px solid var(--info); outline-offset: 2px; }
+.skenario label:has(input:disabled) { opacity: .5; cursor: default; }
+.skenario svg { width: 78px; height: 40px; display: block; margin-bottom: 3px; }
+.skenario b { font-weight: 600; }
+.skenario small { color: var(--teks2); font-size: 12.5px; line-height: 1.4; }
+.baris-form { display: grid; grid-template-columns: minmax(0, 1fr) 178px auto; gap: 14px; align-items: start; }
+.baris-form .aksi { padding-top: 26px; display: flex; gap: 8px; }
+.progres { display: grid; gap: 7px; }
+progress { width: 100%; height: 6px; appearance: none; -webkit-appearance: none; border: 0; border-radius: 3px; background: var(--garis); overflow: hidden; display: block; }
+progress::-webkit-progress-bar { background: var(--garis); }
+progress::-webkit-progress-value { background: var(--info); }
+progress::-moz-progress-bar { background: var(--info); }
+.judul-hasil { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; align-items: flex-start; }
+.unduh { display: flex; gap: 8px; flex-wrap: wrap; }
+.bacaan { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 28px; margin: 0; }
+.bacaan dt { font-size: 13px; color: var(--teks2); }
+.bacaan dd { margin: 1px 0 0; font-family: var(--judul); font-size: 18px; }
+.bacaan dd small { font-family: var(--isi); font-size: 12.5px; color: var(--teks2); display: block; line-height: 1.4; }
+.titik { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.peringatan { border-left: 3px solid var(--info); background: rgba(203, 166, 247, .09); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 14px; }
+.grafik { min-width: 0; }
+.grafik svg { display: block; width: 100%; height: auto; }
+
+/* ---- Histogram ukuran komponen ---- */
+.histo { display: flex; align-items: flex-end; gap: 6px; height: 190px; }
+.histo > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.histo .batang { width: 100%; max-width: 24px; background: var(--info); border-radius: 4px 4px 0 0; min-height: 2px; margin-top: 3px; }
+.histo .sumbu { color: var(--teks2); border-top: 1px solid var(--garis2); width: calc(100% + 6px); text-align: center; padding-top: 4px; }
+
+/* ---- Layar sempit ---- */
+@media (max-width: 940px) {
+  .dua-kolom, .belah, .sambut { grid-template-columns: minmax(0, 1fr); }
+  .skenario { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-kode { display: none; }
+}
+@media (max-width: 640px) {
+  .lebar { padding: 0 14px; }
+  h1 { font-size: 20px; }
+  .kepala { padding: 16px 0 12px; }
+  .tab-bar .lebar { padding: 0 6px; gap: 0; }
+  .tab { flex: 1; justify-content: center; padding: 11px 3px 10px; font-size: 14px; }
+  .tab b, .tab .panjang { display: none; }
+  main { padding-top: 14px; }
+  .kartu { padding: 15px 14px; }
+  .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi > div { padding: 11px 12px; }
+  .kpi .nilai { font-size: 23px; }
+  .baris-form { grid-template-columns: minmax(0, 1fr); }
+  .baris-form .aksi { padding-top: 0; }
+  .aksi .tombol { flex: 1; }
+  .jatuhkan { padding: 28px 18px; min-height: 0; }
+  .bentuk > div { grid-template-columns: 92px minmax(0, 1fr); }
+  .bentuk svg { width: 92px; }
+  th, td { padding: 7px 8px; }
+  .status-data dl { gap: 6px 16px; }
+}
+</style>
+</head>
+<body>
+
+<header class="kepala">
+  <div class="lebar">
+    <div>
+      <h1>BFS Iteratif vs BFS Rekursif per level</h1>
+      <p>Jangkauan restoran pada dataset Food Delivery Time</p>
+    </div>
+    <div class="status-data" id="statusData" hidden></div>
+  </div>
+</header>
+
+<input type="file" id="berkas" accept=".csv,text/csv" hidden>
+
+<nav class="tab-bar" id="tabBar" hidden>
+  <div class="lebar" role="tablist" aria-label="Menu program">
+    <button class="tab p-it" role="tab" id="tab-it" aria-controls="panel-it"><b>1</b><span><span class="panjang">BFS </span>Iteratif</span></button>
+    <button class="tab p-rek" role="tab" id="tab-rek" aria-controls="panel-rek"><b>2</b><span><span class="panjang">BFS </span>Rekursif</span></button>
+    <button class="tab" role="tab" id="tab-banding" aria-controls="panel-banding"><b>3</b><span>Bandingkan<span class="panjang"> running time</span></span></button>
+    <button class="tab" role="tab" id="tab-info" aria-controls="panel-info"><b>4</b><span>Info<span class="panjang"> dataset dan graf</span></span></button>
+  </div>
+</nav>
+
+<main>
+  <div class="lebar">
+
+    <!-- Layar awal -->
+    <section id="layarAwal" class="sambut">
+      <div class="jatuhkan" id="jatuhkan">
+        <h2>Pilih berkas Food_Time new.csv</h2>
+        <p class="redup">Tarik berkas ke sini atau pilih dari komputer. Berkas dibaca langsung di browser ini dan tidak dikirim ke mana pun.</p>
+        <button class="tombol" id="btnPilih">Pilih berkas CSV</button>
+        <p class="pesan-muat" id="pesanMuat" role="status" aria-live="polite"></p>
+        <p class="kecil redup">Tidak punya CSV-nya? <button class="tombol tautan" id="btnDemo">Pakai data demo</button><br>Hanya graf bintang dan graf rantai.</p>
+      </div>
+      <div class="kartu">
+        <h3>Tiga bentuk graf yang dibandingkan</h3>
+        <div class="bentuk" id="bentukAwal"></div>
+      </div>
+      <div class="kartu menu-awal">
+        <h3>Menu setelah data dimuat</h3>
+        <ol>
+          <li class="p-it"><b>BFS iteratif</b><span>Tujuan yang terjangkau dari satu restoran, langkahnya, dan running time.</span></li>
+          <li class="p-rek"><b>BFS rekursif</b><span>Keluaran yang sama, ditambah kedalaman rekursi K.</span></li>
+          <li><b>Bandingkan running time</b><span>Tabel, grafik, serta unduhan CSV dan SVG untuk tiga bentuk graf.</span></li>
+          <li><b>Info dataset dan graf</b><span>Hasil pembersihan data, ukuran graf, dan kompleksitas.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="panel-it" role="tabpanel" aria-labelledby="tab-it" class="p-it" hidden></section>
+    <section id="panel-rek" role="tabpanel" aria-labelledby="tab-rek" class="p-rek" hidden></section>
+
+    <!-- Menu 3 -->
+    <section id="panel-banding" role="tabpanel" aria-labelledby="tab-banding" class="tumpuk" hidden>
+      <form class="kartu formulir" id="formBanding" novalidate>
+        <fieldset class="skenario" id="pilihSkenario"><legend>Skenario graf</legend></fieldset>
+        <div class="baris-form">
+          <div class="isian">
+            <label for="ukuran">Daftar ukuran masukan n</label>
+            <input id="ukuran" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="bantuUkuran galatUkuran">
+            <p class="bantu" id="bantuUkuran"></p>
+            <p class="galat" id="galatUkuran" role="alert" hidden></p>
+          </div>
+          <div class="isian">
+            <label for="targetBatch">Lama minimum batch</label>
+            <select id="targetBatch">
+              <option value="20">20 ms (seperti Go)</option>
+              <option value="10">10 ms (lebih cepat)</option>
+            </select>
+          </div>
+          <div class="aksi">
+            <button class="tombol" id="btnBanding" type="submit">Bandingkan</button>
+            <button class="tombol garis" id="btnBatal" type="button" hidden>Hentikan</button>
+          </div>
+        </div>
+        <div class="progres" id="progres" hidden>
+          <progress id="bilah" max="1" value="0"></progress>
+          <p class="kecil redup" id="teksProgres" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+      <div class="tumpuk" id="hasilBanding"></div>
+    </section>
+
+    <section id="panel-info" role="tabpanel" aria-labelledby="tab-info" class="tumpuk" hidden></section>
+  </div>
+</main>
+
+<script>
+/* =====================================================================
+   Tidak ada "use strict" di berkas ini, dan itu disengaja. ES2015
+   mewajibkan proper tail call pada strict mode, dan JavaScriptCore
+   (Safari) menerapkannya. Karena bfsLevel berakhir dengan tail call,
+   strict mode di Safari akan menghapus tumpukan frame yang justru ingin
+   diukur di sini. Pada sloppy mode setiap level tetap memakai satu frame
+   di semua browser, sama seperti Go dan Python.
+   ===================================================================== */
+
+/* =====================================================================
+   1. CSV PARSER MANUAL
+   Mesin keadaan per karakter: mendukung sel berkutip, kutip ganda "",
+   koma dan baris baru di dalam kutip, serta akhir baris CRLF / LF / CR.
+   ===================================================================== */
+function uraiCSV(teks) {
+  const baris = [];
+  let rekaman = [];
+  let sel = "";
+  let dalamKutip = false;
+
+  function tutupSel() { rekaman.push(sel); sel = ""; }
+  function tutupBaris() {
+    tutupSel();
+    // Baris kosong dilewati, sama seperti encoding/csv di Go.
+    if (rekaman.length > 1 || rekaman[0] !== "") baris.push(rekaman);
+    rekaman = [];
+  }
+
+  let i = teks.charCodeAt(0) === 0xFEFF ? 1 : 0; // lewati BOM
+  for (; i < teks.length; i++) {
+    const c = teks[i];
+    if (dalamKutip) {
+      if (c === '"') {
+        if (teks[i + 1] === '"') { sel += '"'; i++; }
+        else dalamKutip = false;
+      } else sel += c;
+    } else if (c === '"' && sel === "") dalamKutip = true;
+    else if (c === ",") tutupSel();
+    else if (c === "\n") tutupBaris();
+    else if (c === "\r") { if (teks[i + 1] === "\n") i++; tutupBaris(); }
+    else sel += c;
+  }
+  if (sel !== "" || rekaman.length > 0) tutupBaris();
+  return baris;
+}
+
+/* =====================================================================
+   2. PEMBERSIHAN DATA (padanan data.go)
+   ===================================================================== */
+const RADIUS_KOTA_KM = 100;
+const POLA_ID_KURIR = /^([A-Z]+)(RES\d+)DEL\d+$/;
+const POLA_KOORDINAT = /^-?\d+(?:\.\d+)*$/;
+const BATAS_LINTANG = [6, 38];   // rentang lintang India
+const BATAS_BUJUR = [68, 98];    // rentang bujur India
+const KOLOM_DIBUTUHKAN = [
+  "Delivery_person_ID",
+  "Restaurant_latitude", "Restaurant_longitude",
+  "Delivery_location_latitude", "Delivery_location_longitude",
+];
+
+// Memulihkan titik desimal yang rusak: "12.972.793" menjadi 12.972793.
+// Mengembalikan null bila nilai kosong, nol, N/A, atau tidak dapat dipulihkan
+// secara tunggal.
+function parseKoordinat(mentah, lintang) {
+  const nilai = String(mentah === undefined ? "" : mentah).trim();
+  if (nilai === "" || !POLA_KOORDINAT.test(nilai)) return null;
+  const tanpaTanda = nilai[0] === "-" ? nilai.slice(1) : nilai;
+  if (tanpaTanda === "0") return null;
+
+  const batas = lintang ? BATAS_LINTANG : BATAS_BUJUR;
+  const posisi = lintang ? [1, 2] : [2];
+  const dalamBatas = (x) => batas[0] <= x && x <= batas[1];
+
+  let banyakTitik = 0, digit = "";
+  for (const c of tanpaTanda) {
+    if (c === ".") banyakTitik++;
+    else digit += c;
+  }
+  if (banyakTitik <= 1) {
+    const x = Number(tanpaTanda);
+    if (dalamBatas(x)) return x;
+  }
+
+  const kandidat = [];
+  for (const p of posisi) {
+    if (digit.length <= p) continue;
+    const x = Number(digit.slice(0, p) + "." + digit.slice(p));
+    if (dalamBatas(x)) kandidat.push(x);
+  }
+  return kandidat.length === 1 ? kandidat[0] : null;
+}
+
+function haversineKM(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+function median(xs) {
+  const s = xs.slice().sort((a, b) => a - b);
+  const n = s.length;
+  return n % 2 === 1 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+}
+
+function bulat6(x) { return Math.round(x * 1e6) / 1e6; }
+
+const ALASAN = {
+  id_restoran_tidak_valid: "ID restoran tidak valid",
+  koordinat_tujuan_tidak_valid: "Koordinat tujuan tidak valid",
+  kota_tanpa_koordinat_acuan: "Kota tanpa koordinat acuan",
+  tujuan_jauh_dari_kota: "Tujuan lebih dari 100 km dari pusat kota",
+};
+
+function bersihkanDataset(tabel) {
+  if (tabel.length === 0) throw new Error("Berkas kosong.");
+  const kolom = {};
+  tabel[0].forEach((nama, i) => { kolom[nama.trim()] = i; });
+  const hilang = KOLOM_DIBUTUHKAN.filter((nama) => kolom[nama] === undefined);
+  if (hilang.length > 0) {
+    throw new Error("Kolom tidak ditemukan: " + hilang.join(", ") + ". Pastikan pemisah kolomnya koma dan baris pertama berisi nama kolom.");
+  }
+
+  // Lintasan 1: pulihkan koordinat dan kumpulkan lokasi restoran per kota.
+  const semua = [];
+  const restoranPerKota = new Map();
+  for (let i = 1; i < tabel.length; i++) {
+    const rec = tabel[i];
+    const b = { nomor: i + 1, kota: "", restoran: "", lat: null, lon: null };
+    const m = POLA_ID_KURIR.exec((rec[kolom.Delivery_person_ID] || "").trim());
+    if (m) { b.kota = m[1]; b.restoran = m[1] + m[2]; }
+    const rLat = parseKoordinat(rec[kolom.Restaurant_latitude], true);
+    const rLon = parseKoordinat(rec[kolom.Restaurant_longitude], false);
+    b.lat = parseKoordinat(rec[kolom.Delivery_location_latitude], true);
+    b.lon = parseKoordinat(rec[kolom.Delivery_location_longitude], false);
+    if (b.kota !== "" && rLat !== null && rLon !== null) {
+      if (!restoranPerKota.has(b.kota)) restoranPerKota.set(b.kota, { lat: [], lon: [] });
+      restoranPerKota.get(b.kota).lat.push(rLat);
+      restoranPerKota.get(b.kota).lon.push(rLon);
+    }
+    semua.push(b);
+  }
+
+  // Pusat kota = median koordinat restoran yang valid.
+  const pusatKota = new Map();
+  for (const [kota, t] of restoranPerKota) pusatKota.set(kota, [median(t.lat), median(t.lon)]);
+
+  // Lintasan 2: saring baris dan bulatkan titik tujuan.
+  const ds = { pesanan: [], totalBaris: semua.length, dikeluarkan: {} };
+  for (const kunci in ALASAN) ds.dikeluarkan[kunci] = 0;
+  for (const b of semua) {
+    const pusat = pusatKota.get(b.kota);
+    if (b.restoran === "") ds.dikeluarkan.id_restoran_tidak_valid++;
+    else if (b.lat === null || b.lon === null) ds.dikeluarkan.koordinat_tujuan_tidak_valid++;
+    else if (!pusat) ds.dikeluarkan.kota_tanpa_koordinat_acuan++;
+    else if (haversineKM(pusat[0], pusat[1], b.lat, b.lon) > RADIUS_KOTA_KM) ds.dikeluarkan.tujuan_jauh_dari_kota++;
+    else ds.pesanan.push({ baris: b.nomor, restoran: b.restoran, kota: b.kota, lat: bulat6(b.lat), lon: bulat6(b.lon) });
+  }
+  return ds;
+}
+
+function jumlahDikeluarkan(ds) {
+  let total = 0;
+  for (const kunci in ds.dikeluarkan) total += ds.dikeluarkan[kunci];
+  return total;
+}
+
+/* =====================================================================
+   3. GRAF ADJACENCY LIST (padanan graph.go)
+   Simpul restoran berlabel "R:<ID>", tujuan "D:<kota>:<lat>,<lon>".
+   ===================================================================== */
+function grafBaru() { return { label: [], adj: [], jumlahSisi: 0, indeks: new Map() }; }
+
+function simpul(g, label) {
+  const ada = g.indeks.get(label);
+  if (ada !== undefined) return ada;
+  const i = g.label.length;
+  g.indeks.set(label, i);
+  g.label.push(label);
+  g.adj.push([]);
+  return i;
+}
+
+function sisi(g, a, b) {
+  g.adj[a].push(b);
+  g.adj[b].push(a);
+  g.jumlahSisi++;
+}
+
+// Memakai n baris pesanan pertama. Pasangan restoran-tujuan yang berulang
+// hanya menghasilkan satu sisi.
+function bangunGraf(pesanan, n) {
+  const g = grafBaru();
+  const sudah = new Set();
+  for (let i = 0; i < n; i++) {
+    const p = pesanan[i];
+    const r = simpul(g, "R:" + p.restoran);
+    const d = simpul(g, "D:" + p.kota + ":" + p.lat.toFixed(6) + "," + p.lon.toFixed(6));
+    const pasangan = r + "-" + d;
+    if (!sudah.has(pasangan)) {
+      sudah.add(pasangan);
+      sisi(g, r, d);
+    }
+  }
+  return g;
+}
+
+// Satu pusat ke n daun: hanya 2 level, kasus terbaik bagi rekursi.
+function grafBintang(n) {
+  const g = grafBaru();
+  const pusat = simpul(g, "R:PUSAT");
+  for (let i = 0; i < n; i++) sisi(g, pusat, simpul(g, "D:" + i));
+  return g;
+}
+
+// Lintasan n sisi: satu simpul per level, kasus terburuk bagi rekursi.
+function grafRantai(n) {
+  const g = grafBaru();
+  let sebelum = simpul(g, "R:0");
+  for (let i = 1; i <= n; i++) {
+    const kini = simpul(g, (i % 2 === 0 ? "R:" : "D:") + i);
+    sisi(g, sebelum, kini);
+    sebelum = kini;
+  }
+  return g;
+}
+
+/* =====================================================================
+   4. BFS
+   jarak[v] < 0 berarti v belum dikunjungi. Kedua fungsi mengembalikan
+   simpul dalam urutan kunjungan.
+   ===================================================================== */
+
+// Antrean berupa larik yang hanya bertambah; indeks kepala maju satu sel per
+// iterasi sehingga tidak ada elemen yang digeser. T(V, E) = O(V + E).
+function bfsIteratif(g, awal, jarak) {
+  jarak[awal] = 0;
+  const antrean = [awal];
+  for (let kepala = 0; kepala < antrean.length; kepala++) {
+    const u = antrean[kepala];
+    const tetangga = g.adj[u];
+    for (let i = 0; i < tetangga.length; i++) {
+      const v = tetangga[i];
+      if (jarak[v] < 0) {
+        jarak[v] = jarak[u] + 1;
+        antrean.push(v);
+      }
+    }
+  }
+  return antrean;
+}
+
+function bfsRekursif(g, awal, jarak) {
+  jarak[awal] = 0;
+  return bfsLevel(g, [awal], 0, jarak);
+}
+
+// Satu pemanggilan memproses satu frontier, yaitu urutan[mulai..akhir-1] pada
+// satu larik bersama. Simpul baru ditambahkan di ujung larik dan menjadi
+// frontier pemanggilan berikutnya, jadi antrean tidak pernah disalin.
+function bfsLevel(g, urutan, mulai, jarak) {
+  const akhir = urutan.length;
+  if (mulai === akhir) return urutan; // basis: frontier kosong
+  for (let k = mulai; k < akhir; k++) {
+    const u = urutan[k];
+    const tetangga = g.adj[u];
+    for (let i = 0; i < tetangga.length; i++) {
+      const v = tetangga[i];
+      if (jarak[v] < 0) {
+        jarak[v] = jarak[u] + 1;
+        urutan.push(v);
+      }
+    }
+  }
+  return bfsLevel(g, urutan, akhir, jarak);
+}
+
+function jarakKosong(g) {
+  const jarak = new Array(g.label.length);
+  for (let i = 0; i < jarak.length; i++) jarak[i] = -1;
+  return jarak;
+}
+
+// Pekerjaan yang diukur pada benchmark: penelusuran seluruh graf tanpa
+// pembukuan tambahan. Mengembalikan banyak komponen.
+function telusuriSemua(g, bfs) {
+  const jarak = jarakKosong(g);
+  let komponen = 0;
+  for (let v = 0; v < jarak.length; v++) {
+    if (jarak[v] < 0) {
+      bfs(g, v, jarak);
+      komponen++;
+    }
+  }
+  return komponen;
+}
+
+// Penelusuran seluruh graf dengan pembukuan komponen. Selalu memakai versi
+// iteratif karena hanya untuk informasi dan tidak boleh gagal pada graf dalam.
+function hitungKomponen(g) {
+  const jarak = jarakKosong(g);
+  const k = { jumlah: 0, anggota: new Array(g.label.length), tujuanPer: [0], ukuran: [], terbesar: 0, kMaks: 0, kTotal: 0 };
+  for (let v = 0; v < jarak.length; v++) {
+    if (jarak[v] >= 0) continue;
+    k.jumlah++;
+    const urutan = bfsIteratif(g, v, jarak);
+    let tujuan = 0;
+    for (const u of urutan) {
+      k.anggota[u] = k.jumlah;
+      if (g.label[u][0] === "D") tujuan++;
+    }
+    const kedalaman = jarak[urutan[urutan.length - 1]] + 2; // K = ecc + 2
+    k.tujuanPer.push(tujuan);
+    k.ukuran.push(urutan.length);
+    k.terbesar = Math.max(k.terbesar, urutan.length);
+    k.kMaks = Math.max(k.kMaks, kedalaman);
+    k.kTotal += kedalaman;
+  }
+  return k;
+}
+
+/* =====================================================================
+   5. BENCHMARK (padanan benchmark.go)
+   ===================================================================== */
+const PUTARAN_UKUR = 5;
+const UKURAN_BAWAAN = [1, 10, 20, 50, 100, 200, 500, 1000, 2000, 4000, 6000, 8000, 9199];
+const MAKS_BANYAK_UKURAN = 200;
+const MAKS_N = 1000000;
+let wadah = 0; // menampung hasil agar pemanggilan yang diukur tidak dibuang oleh JIT
+
+// Chrome dan Safari melempar RangeError, Firefox melempar InternalError
+// "too much recursion".
+function galatStack(e) {
+  return e instanceof RangeError || /recursion|call stack/i.test(String(e && e.message));
+}
+
+function jeda() { return new Promise((lanjut) => setTimeout(lanjut, 0)); }
+
+function jalankanBatch(kerja, batch) {
+  const t = performance.now();
+  for (let i = 0; i < batch; i++) wadah += kerja();
+  return performance.now() - t;
+}
+
+// Median waktu satu kali kerja() dalam mikrodetik. Batch digandakan sampai
+// berlangsung minimal targetMs, lalu diambil lima sampel.
+async function ukurMedian(kerja, targetMs, kendali) {
+  let batch = 1;
+  while (jalankanBatch(kerja, batch) < targetMs && batch < 2 ** 24) batch *= 2;
+  const sampel = [];
+  for (let p = 0; p < PUTARAN_UKUR; p++) {
+    await jeda(); // beri kesempatan browser menggambar layar, di luar waktu ukur
+    if (kendali && kendali.batal) throw new Error("dibatalkan");
+    sampel.push(jalankanBatch(kerja, batch) / batch);
+  }
+  return median(sampel) * 1000;
+}
+
+function hasilSama(g) {
+  const a = jarakKosong(g), b = jarakKosong(g);
+  for (let v = 0; v < a.length; v++) {
+    if (a[v] < 0) {
+      bfsIteratif(g, v, a);
+      bfsRekursif(g, v, b);
+    }
+  }
+  for (let v = 0; v < a.length; v++) if (a[v] !== b[v]) return false;
+  return true;
+}
+
+function daftarSkenario(ds) {
+  return {
+    data: {
+      kode: "data", nama: "Data asli", catatan: "n = banyak baris pesanan pertama yang dipakai",
+      maks: ds ? ds.pesanan.length : 0, bangun: (n) => bangunGraf(ds.pesanan, n),
+    },
+    bintang: {
+      kode: "bintang", nama: "Graf bintang", catatan: "satu pusat ke n daun, kedalaman K = 3",
+      maks: MAKS_N, bangun: grafBintang,
+    },
+    rantai: {
+      kode: "rantai", nama: "Graf rantai", catatan: "lintasan n sisi, kedalaman K = n + 2",
+      maks: MAKS_N, bangun: grafRantai,
+    },
+  };
+}
+
+// JavaScript dikompilasi saat berjalan (JIT), tidak seperti Go. Tanpa
+// pemanasan, ukuran pertama akan mengukur interpreter, bukan algoritmanya.
+function panaskan(s) {
+  const g = s.bangun(Math.min(200, s.maks));
+  const t = performance.now();
+  while (performance.now() - t < 80) {
+    wadah += telusuriSemua(g, bfsIteratif);
+    wadah += telusuriSemua(g, bfsRekursif);
+  }
+}
+
+async function bandingkan(s, ukuran, targetMs, kendali, lapor) {
+  const hasil = [];
+  const sudah = new Set();
+  panaskan(s);
+  for (const diminta of ukuran) {
+    const n = Math.min(diminta, s.maks);
+    if (sudah.has(n)) continue;
+    sudah.add(n);
+    lapor(n);
+    await jeda();
+    if (kendali.batal) break;
+
+    const g = s.bangun(n);
+    const h = { n, V: g.label.length, E: g.jumlahSisi, K: hitungKomponen(g).kMaks, iteratif: null, rekursif: null, sama: null, stackPenuh: false };
+    const ukurIteratif = async () => { h.iteratif = await ukurMedian(() => telusuriSemua(g, bfsIteratif), targetMs, kendali); };
+    const ukurRekursif = async () => {
+      try {
+        h.rekursif = await ukurMedian(() => telusuriSemua(g, bfsRekursif), targetMs, kendali);
+        h.sama = hasilSama(g);
+      } catch (e) {
+        if (!galatStack(e)) throw e;
+        h.rekursif = null;
+        h.stackPenuh = true;
+      }
+    };
+    try {
+      // Urutan diselang-seling agar efek cache dan GC tidak selalu merugikan
+      // pihak yang sama.
+      if (hasil.length % 2 === 0) { await ukurIteratif(); await ukurRekursif(); }
+      else { await ukurRekursif(); await ukurIteratif(); }
+    } catch (e) {
+      if (kendali.batal) break; // ukuran yang belum lengkap tidak dicatat
+      throw e;
+    }
+    hasil.push(h);
+  }
+  return hasil;
+}
+
+// Setelah stack penuh, cari n terbesar pada graf rantai yang masih lolos.
+function cariBatasRantai(lolos, gagal) {
+  while (gagal - lolos > 50) {
+    const tengah = (lolos + gagal) >> 1;
+    try { telusuriSemua(grafRantai(tengah), bfsRekursif); lolos = tengah; }
+    catch (e) { if (!galatStack(e)) throw e; gagal = tengah; }
+  }
+  return lolos;
+}
+
+// Kemiringan regresi kuadrat terkecil ln T terhadap ln(V + E).
+function kemiringan(hasil, ambil) {
+  const titik = hasil.filter((h) => h.n >= 1000 && ambil(h) !== null);
+  if (titik.length < 3) return null;
+  let sx = 0, sy = 0;
+  for (const h of titik) { sx += Math.log(h.V + h.E); sy += Math.log(ambil(h)); }
+  const mx = sx / titik.length, my = sy / titik.length;
+  let atas = 0, bawah = 0;
+  for (const h of titik) {
+    const dx = Math.log(h.V + h.E) - mx;
+    atas += dx * (Math.log(ambil(h)) - my);
+    bawah += dx * dx;
+  }
+  return bawah === 0 ? null : atas / bawah;
+}
+
+let resolusiMs = null;
+function resolusiPewaktu() {
+  if (resolusiMs !== null) return resolusiMs;
+  resolusiMs = Infinity;
+  for (let i = 0; i < 5; i++) {
+    const a = performance.now();
+    let b = a;
+    while (b === a) b = performance.now();
+    resolusiMs = Math.min(resolusiMs, b - a);
+  }
+  return resolusiMs;
+}
+
+// Membaca "1,10,100" atau rentang "10-1000:10".
+function uraiUkuran(teks) {
+  const bulat = (s) => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
+  if (teks.trim() === "") return UKURAN_BAWAAN.slice();
+  const hasil = new Set();
+  const tambah = (n) => {
+    if (n > MAKS_N) throw new Error("Ukuran n paling besar " + MAKS_N + ".");
+    hasil.add(n);
+    if (hasil.size > MAKS_BANYAK_UKURAN) throw new Error("Paling banyak " + MAKS_BANYAK_UKURAN + " ukuran sekali jalan. Perbesar langkah rentangnya.");
+  };
+  for (let bagian of teks.split(",")) {
+    bagian = bagian.trim();
+    if (bagian === "") continue;
+    if (bagian.includes("-")) {
+      const [dari, ...sisa] = bagian.split("-");
+      const [sampai, langkahTeks] = sisa.join("-").split(":");
+      const a = bulat(dari), b = bulat(sampai);
+      const langkah = langkahTeks === undefined ? 1 : bulat(langkahTeks);
+      if (!(a >= 1 && b >= a && langkah >= 1)) throw new Error('Rentang "' + bagian + '" tidak valid. Contoh yang benar: 10-1000:10');
+      for (let n = a; n <= b; n += langkah) tambah(n);
+    } else {
+      const n = bulat(bagian);
+      if (!(n >= 1)) throw new Error('Ukuran "' + bagian + '" harus bilangan bulat minimal 1.');
+      tambah(n);
+    }
+  }
+  if (hasil.size === 0) throw new Error("Belum ada ukuran masukan.");
+  return [...hasil].sort((a, b) => a - b);
+}
+
+/* =====================================================================
+   6. GRAFIK GARIS SVG MANUAL (padanan svg.go)
+   Warna ditulis langsung di dalam SVG supaya berkas unduhan mandiri.
+   ===================================================================== */
+const PALET_GELAP = { iteratif: "#89b4fa", rekursif: "#fab387", latar: "#252834", teks: "#e4e6f0", teks2: "#9fa4b8", grid: "#343849" };
+const PALET_TERANG = { iteratif: "#2a78d6", rekursif: "#eb6834", latar: "#fcfcfb", teks: "#0b0b0b", teks2: "#52514e", grid: "#e4e3de" };
+const HURUF_SVG = "Segoe UI, Helvetica, Arial, sans-serif";
+
+function amankan(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+// ID restoran dan koordinat ditampilkan tanpa awalan. Pada graf sintetis
+// awalannya dipertahankan (R:2, D:3) agar tidak rancu dengan nomor tabel.
+function namaSimpul(label) { return /^.:\d/.test(label) ? label : label.slice(2); }
+function koma(s) { return String(s).replace(".", ","); }
+
+// Jarak tick 1, 2, 2.5, atau 5 x 10^k.
+function langkahRapi(rentang, target) {
+  if (!(rentang > 0)) return 1;
+  const kasar = rentang / target;
+  const pangkat = 10 ** Math.floor(Math.log10(kasar));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * pangkat >= kasar) return m * pangkat;
+  return 10 * pangkat;
+}
+
+function angkaRingkas(x) {
+  if (Math.abs(x) >= 1000) return koma(Number((x / 1000).toPrecision(6))) + "k";
+  return koma(Number(x.toPrecision(6)));
+}
+
+function buatGrafikSVG(hasil, opsi) {
+  const p = opsi.palet, lebar = opsi.lebar, tinggi = opsi.tinggi, sempit = lebar < 560;
+  const kiri = sempit ? 50 : 78, kanan = sempit ? 66 : 118;
+  const atas = opsi.judul ? 92 : 44, bawah = sempit ? 50 : 60;
+  const plotW = lebar - kiri - kanan, plotH = tinggi - atas - bawah, dasar = tinggi - bawah;
+  const seri = [
+    { nama: "Iteratif", legenda: sempit ? "Iteratif" : "Iteratif (antrean)", warna: p.iteratif, ambil: (h) => h.iteratif },
+    { nama: "Rekursif", legenda: sempit ? "Rekursif" : "Rekursif (per level)", warna: p.rekursif, ambil: (h) => h.rekursif },
+  ];
+
+  let maxN = 0, maxY = 0;
+  for (const h of hasil) {
+    maxN = Math.max(maxN, h.n);
+    maxY = Math.max(maxY, h.iteratif || 0, h.rekursif || 0);
+  }
+  const stepX = langkahRapi(maxN, sempit ? 4 : 6), stepY = langkahRapi(maxY, 5);
+  const tickX = Math.max(1, Math.ceil(maxN / stepX - 1e-9)), tickY = Math.max(1, Math.ceil(maxY / stepY - 1e-9));
+  const px = (n) => kiri + n / (tickX * stepX) * plotW;
+  const py = (y) => atas + plotH - y / (tickY * stepY) * plotH;
+  const f = (x) => x.toFixed(1);
+
+  const ukuranSVG = opsi.judul ? ` width="${lebar}" height="${tinggi}"` : "";
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lebar} ${tinggi}"${ukuranSVG} font-family="${HURUF_SVG}" role="img" aria-label="Grafik garis running time BFS iteratif dan rekursif terhadap n, ${amankan(opsi.nama)}">\n`;
+  s += `<rect width="100%" height="100%" fill="${p.latar}"/>\n`;
+  if (opsi.judul) {
+    s += `<text x="${kiri}" y="34" font-size="18" font-weight="600" fill="${p.teks}">Running time BFS iteratif vs rekursif</text>\n`;
+    s += `<text x="${kiri}" y="56" font-size="13" fill="${p.teks2}">${amankan(opsi.nama + ": " + opsi.catatan)}</text>\n`;
+  }
+
+  // Legenda
+  let lx = kiri;
+  const ly = atas - 18;
+  for (const q of seri) {
+    s += `<line x1="${lx}" y1="${ly}" x2="${lx + 22}" y2="${ly}" stroke="${q.warna}" stroke-width="2"/><circle cx="${lx + 11}" cy="${ly}" r="4" fill="${q.warna}"/>`;
+    s += `<text x="${lx + 30}" y="${ly + 4}" font-size="12" fill="${p.teks2}">${q.legenda}</text>\n`;
+    lx += sempit ? 98 : 170;
+  }
+
+  // Grid dan sumbu
+  for (let i = 0; i <= tickY; i++) {
+    const y = py(i * stepY);
+    s += `<line x1="${kiri}" y1="${f(y)}" x2="${lebar - kanan}" y2="${f(y)}" stroke="${p.grid}"/>`;
+    s += `<text x="${kiri - 8}" y="${f(y + 4)}" font-size="11" fill="${p.teks2}" text-anchor="end">${angkaRingkas(i * stepY)}</text>\n`;
+  }
+  for (let i = 0; i <= tickX; i++) {
+    const x = px(i * stepX);
+    s += `<line x1="${f(x)}" y1="${dasar}" x2="${f(x)}" y2="${dasar + 5}" stroke="${p.teks2}"/>`;
+    s += `<text x="${f(x)}" y="${dasar + 19}" font-size="11" fill="${p.teks2}" text-anchor="middle">${angkaRingkas(i * stepX)}</text>\n`;
+  }
+  s += `<line x1="${kiri}" y1="${dasar}" x2="${lebar - kanan}" y2="${dasar}" stroke="${p.teks2}"/>\n`;
+  s += `<text x="${f(kiri + plotW / 2)}" y="${tinggi - 10}" font-size="12" fill="${p.teks2}" text-anchor="middle">Ukuran masukan n</text>\n`;
+  s += `<text transform="translate(${sempit ? 11 : 22} ${f(atas + plotH / 2)}) rotate(-90)" font-size="12" fill="${p.teks2}" text-anchor="middle">Running time (µs)</text>\n`;
+
+  // Garis dan titik. Lingkaran transparan memperbesar area hover untuk <title>.
+  const ujung = [];
+  for (const q of seri) {
+    const ada = hasil.filter((h) => q.ambil(h) !== null);
+    if (ada.length === 0) continue;
+    const titik = ada.map((h) => f(px(h.n)) + "," + f(py(q.ambil(h))));
+    s += `<polyline points="${titik.join(" ")}" fill="none" stroke="${q.warna}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>\n`;
+    const akhir = ada[ada.length - 1];
+    ujung.push({ nama: q.nama, x: px(akhir.n), y: py(q.ambil(akhir)), terputus: ada.length < hasil.length });
+  }
+  for (const q of seri) {
+    for (const h of hasil) {
+      if (q.ambil(h) === null) continue;
+      const x = f(px(h.n)), y = f(py(q.ambil(h)));
+      s += `<g><title>${q.nama}, n = ${h.n} (V = ${h.V}, E = ${h.E}, K = ${h.K}): ${formatMikro(q.ambil(h))} µs</title>`
+        + `<circle cx="${x}" cy="${y}" r="9" fill="${q.warna}" fill-opacity="0"/><circle cx="${x}" cy="${y}" r="4" fill="${q.warna}" stroke="${p.latar}" stroke-width="2" paint-order="stroke"/></g>\n`;
+    }
+  }
+
+  // Label di ujung garis, didorong agar berjarak minimal 16 px.
+  if (ujung.length === 2 && !ujung[1].terputus && Math.abs(ujung[0].y - ujung[1].y) < 16) {
+    const tengah = Math.min((ujung[0].y + ujung[1].y) / 2, dasar - 10);
+    const iterDiAtas = ujung[0].y <= ujung[1].y;
+    ujung[0].y = tengah + (iterDiAtas ? -8 : 8);
+    ujung[1].y = tengah + (iterDiAtas ? 8 : -8);
+  }
+  for (const u of ujung) {
+    if (u.terputus) {
+      s += `<text x="${f(Math.max(u.x, kiri + 138))}" y="${f(u.y - 14)}" font-size="12" font-weight="600" fill="${p.teks}" text-anchor="end">Rekursif: stack penuh</text>\n`;
+    } else {
+      s += `<text x="${f(u.x + 10)}" y="${f(u.y + 4)}" font-size="12" font-weight="600" fill="${p.teks}">${u.nama}</text>\n`;
+    }
+  }
+  return s + "</svg>\n";
+}
+
+/* =====================================================================
+   7. DIAGRAM LEVEL BFS (SVG manual)
+   Kolom = level. Kotak = restoran, lingkaran = tujuan, dan angkanya sama
+   dengan kolom No pada tabel.
+   ===================================================================== */
+function kelompokkanLevel(urutan, jarak) {
+  const level = [];
+  for (let i = 0; i < urutan.length; i++) {
+    const k = jarak[urutan[i]];
+    if (!level[k]) level[k] = { k, mulai: i, simpul: [] };
+    level[k].simpul.push(urutan[i]);
+  }
+  return level;
+}
+
+function buatDiagramLevel(g, urutan, jarak, nomor, rekursif, lebar) {
+  const level = kelompokkanLevel(urutan, jarak);
+  const sempit = lebar < 560;
+  const aksen = rekursif ? PALET_GELAP.rekursif : PALET_GELAP.iteratif;
+  const maksKolom = sempit ? 4 : 7, maksSimpul = 13, jarakY = 29;
+
+  // Pilih kolom yang ditampilkan; level di tengah diringkas bila terlalu banyak.
+  let kolom = level.map((l) => ({ jenis: "level", ...l }));
+  if (kolom.length > maksKolom) {
+    kolom = kolom.slice(0, maksKolom - 2).concat({ jenis: "lompat", banyak: level.length - maksKolom + 1 }, kolom[kolom.length - 1]);
+  }
+  if (rekursif) kolom.push({ jenis: "basis", mulai: urutan.length });
+
+  let terbanyak = 1;
+  for (const c of kolom) {
+    if (c.jenis !== "level") continue;
+    c.sisa = c.simpul.length > maksSimpul ? c.simpul.length - (maksSimpul - 1) : 0;
+    c.tampil = c.sisa ? c.simpul.slice(0, maksSimpul - 1) : c.simpul;
+    terbanyak = Math.max(terbanyak, c.tampil.length + (c.sisa ? 1 : 0));
+  }
+  const atas = 58, tinggi = atas + Math.max(terbanyak * jarakY, 60) + 12;
+  const tengahY = atas + (tinggi - 12 - atas) / 2;
+  const tepi = sempit ? 40 : 62;
+  const jarakX = kolom.length > 1 ? Math.min(210, (lebar - 2 * tepi) / (kolom.length - 1)) : 0;
+  const x0 = (lebar - jarakX * (kolom.length - 1)) / 2;
+
+  const pos = new Map();
+  kolom.forEach((c, i) => {
+    c.x = x0 + i * jarakX;
+    if (c.jenis !== "level") return;
+    const m = c.tampil.length + (c.sisa ? 1 : 0);
+    c.tampil.forEach((v, j) => pos.set(v, { x: c.x, y: tengahY + (j - (m - 1) / 2) * jarakY }));
+    if (c.sisa) c.ySisa = tengahY + ((m - 1) / 2) * jarakY;
+  });
+
+  // Induk = simpul pertama dalam urutan kunjungan yang menemukan v.
+  const induk = new Map();
+  for (const u of urutan) for (const v of g.adj[u]) if (jarak[v] === jarak[u] + 1 && !induk.has(v)) induk.set(v, u);
+
+  let s = `<svg viewBox="0 0 ${lebar} ${tinggi}" font-family="${HURUF_SVG}" role="img" aria-label="Diagram level BFS, ${level.length} level">`;
+  let penemu = "", lain = "";
+  for (const [u, a] of pos) {
+    for (const v of g.adj[u]) {
+      const b = pos.get(v);
+      if (!b || jarak[v] !== jarak[u] + 1) continue;
+      const garis = `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"`;
+      if (induk.get(v) === u) penemu += garis + ` stroke="${aksen}" stroke-width="1.5" stroke-opacity=".75"/>`;
+      else lain += garis + ` stroke="#6b7291" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+    }
+  }
+  s += lain + penemu;
+
+  for (const c of kolom) {
+    const teks = (y, isi, warna, ukuran, tebal) => `<text x="${c.x.toFixed(1)}" y="${y}" text-anchor="middle" font-size="${ukuran}" font-weight="${tebal}" fill="${warna}">${isi}</text>`;
+    if (c.jenis === "lompat") {
+      s += teks(20, "…", "#9fa4b8", 13, 600) + teks(tengahY + 4, sempit ? "+" + c.banyak : c.banyak + " level lain", "#9fa4b8", 12, 400);
+      continue;
+    }
+    if (rekursif) {
+      const ke = c.jenis === "basis" ? level.length + 1 : c.k + 1;
+      const akhir = c.jenis === "basis" ? c.mulai : c.mulai + c.simpul.length;
+      s += teks(20, (sempit || ke > 999 ? "#" : "Panggilan ") + ke, "#e4e6f0", 13, 600) + teks(37, `[${c.mulai}, ${akhir})`, "#9fa4b8", 12, 400);
+    } else {
+      s += teks(20, (sempit ? "" : "Langkah ") + c.k, "#e4e6f0", 13, 600) + teks(37, sempit ? "|F| " + c.simpul.length : c.simpul.length + " simpul", "#9fa4b8", 12, 400);
+    }
+    if (c.jenis === "basis") {
+      s += `<rect x="${(c.x - 27).toFixed(1)}" y="${tengahY - 12}" width="54" height="24" rx="5" fill="#252834" stroke="#4a5069" stroke-dasharray="3 3"/>` + teks(tengahY + 4, "basis", "#9fa4b8", 12, 400);
+      continue;
+    }
+    for (const v of c.tampil) {
+      const q = pos.get(v), label = g.label[v], awal = v === urutan[0];
+      if (label[0] === "R") {
+        const id = namaSimpul(label), w = Math.max(26, id.length * 7.1 + 12);
+        s += `<g><title>${amankan(id)}, ${jarak[v]} langkah, derajat ${g.adj[v].length}</title><rect x="${(q.x - w / 2).toFixed(1)}" y="${(q.y - 11.5).toFixed(1)}" width="${w.toFixed(1)}" height="23" rx="5" fill="${awal ? aksen : "#252834"}" stroke="${aksen}" stroke-width="1.5"/>`
+          + `<text x="${q.x.toFixed(1)}" y="${(q.y + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${awal ? "#1c1e26" : "#e4e6f0"}">${amankan(id)}</text></g>`;
+      } else {
+        s += `<g><title>${amankan(namaSimpul(label))}, ${jarak[v]} langkah, derajat ${g.adj[v].length}</title><circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="11.5" fill="#3b4056"/>`
+          + `<text x="${q.x.toFixed(1)}" y="${(q.y + 4).toFixed(1)}" text-anchor="middle" font-size="${nomor.get(v) > 999 ? 9 : 11}" font-weight="600" fill="#e4e6f0">${nomor.get(v)}</text></g>`;
+      }
+    }
+    if (c.sisa) s += teks((c.ySisa + 4).toFixed(1), "+" + c.sisa + " lagi", "#9fa4b8", 12, 400);
+  }
+  return s + "</svg>";
+}
+
+// Isi larik antrean / urutan setelah BFS selesai.
+function buatLarik(g, urutan, jarak, nomor, rekursif) {
+  const maks = 28;
+  const sel = (v, i) => {
+    const r = g.label[v][0] === "R";
+    return `<span class="sel${r ? " r" : ""}" title="${amankan(namaSimpul(g.label[v]))}"><b>${r ? amankan(namaSimpul(g.label[v])) : nomor.get(v)}</b><i>${i}</i></span>`;
+  };
+  const sisa = urutan.length - maks;
+  const ekor = sisa > 0 ? `<div class="redup kecil">… ${sisa} sel lagi</div>` : "";
+  if (!rekursif) {
+    return `<div class="larik"><div class="segmen"><div class="sel-sel">${urutan.slice(0, maks).map(sel).join("")}</div></div>${ekor}</div>`;
+  }
+  let isi = "";
+  for (const l of kelompokkanLevel(urutan, jarak)) {
+    if (l.mulai >= maks) break;
+    const tampil = l.simpul.slice(0, maks - l.mulai);
+    isi += `<div class="segmen"><div class="sel-sel">${tampil.map((v, j) => sel(v, l.mulai + j)).join("")}</div><div class="rentang">[${l.mulai}, ${l.mulai + l.simpul.length})</div></div>`;
+  }
+  if (sisa <= 0) isi += `<div class="segmen basis"><div class="sel-sel"><span class="sel"><b>kosong</b><i>${urutan.length}</i></span></div><div class="rentang">[${urutan.length}, ${urutan.length}) basis</div></div>`;
+  return `<div class="larik">${isi}${ekor}</div>`;
+}
+
+// Gambar kecil ketiga bentuk graf.
+function ikonGraf(jenis) {
+  const garis = "#6b7291", restoran = "#cba6f7", tujuan = "#9fa4b8";
+  let s = "";
+  const bintang = (x, y, n, r, besar) => {
+    let a = "", b = "";
+    for (let i = 0; i < n; i++) {
+      const sudut = i / n * 2 * Math.PI - Math.PI / 2;
+      const dx = x + r * Math.cos(sudut), dy = y + r * Math.sin(sudut);
+      a += `<line x1="${x}" y1="${y}" x2="${dx.toFixed(1)}" y2="${dy.toFixed(1)}" stroke="${garis}"/>`;
+      b += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${besar * .7}" fill="${tujuan}"/>`;
+    }
+    return a + b + `<rect x="${x - besar}" y="${y - besar}" width="${besar * 2}" height="${besar * 2}" rx="1.5" fill="${restoran}"/>`;
+  };
+  if (jenis === "data") s = bintang(18, 20, 6, 13, 3) + bintang(52, 11, 4, 8, 2.6) + bintang(83, 26, 7, 12, 3) + bintang(53, 33, 3, 6.5, 2.6) + bintang(110, 12, 5, 9, 2.6);
+  else if (jenis === "bintang") s = bintang(62, 21, 10, 17, 4);
+  else {
+    for (let i = 0; i < 7; i++) s += `<line x1="${8 + i * 15.5}" y1="21" x2="${8 + (i + 1) * 15.5}" y2="21" stroke="${garis}"/>`;
+    for (let i = 0; i <= 7; i++) {
+      const x = 8 + i * 15.5;
+      s += i % 2 === 0 ? `<rect x="${x - 3.6}" y="17.4" width="7.2" height="7.2" rx="1.5" fill="${restoran}"/>` : `<circle cx="${x}" cy="21" r="3" fill="${tujuan}"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 124 42" aria-hidden="true">${s}</svg>`;
+}
+
+/* =====================================================================
+   8. FORMAT DAN EKSPOR
+   ===================================================================== */
+function formatMikro(us) { return koma(us >= 10 ? us.toFixed(1) : us.toFixed(3)); }
+function formatWaktu(us) {
+  if (us >= 1000) return koma((us / 1000).toFixed(3)) + " <small>ms</small>";
+  return formatMikro(us) + " <small>µs</small>";
+}
+
+function buatCSV(daftar) {
+  // Kolom dan namanya sama dengan keluaran SimpanCSV pada benchmark.go.
+  let teks = "skenario,n,V,E,kedalaman_rekursi,iteratif_us,rekursif_us,rasio_rek_iter,hasil_sama\n";
+  for (const { s, hasil } of daftar) {
+    for (const h of hasil) {
+      teks += [
+        s.kode, h.n, h.V, h.E, h.K, h.iteratif.toFixed(4),
+        h.rekursif === null ? "" : h.rekursif.toFixed(4),
+        h.rekursif === null ? "" : (h.rekursif / h.iteratif).toFixed(4),
+        h.sama === null ? "" : h.sama,
+      ].join(",") + "\n";
+    }
+  }
+  return teks;
+}
+
+function unduh(nama, isi, tipe) {
+  const url = URL.createObjectURL(new Blob([isi], { type: tipe + ";charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nama;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* =====================================================================
+   9. ANTARMUKA
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const app = { ds: null, namaBerkas: "", siap: false, sibuk: false, hasilBanding: [], panel: {}, kendali: null };
+const TAB = ["it", "rek", "banding", "info"];
+
+// ---- Memuat dataset ----
+async function muatBerkas(file) {
+  if (!file) return;
+  if (app.sibuk) { tampilkanPesan("Tunggu sampai pengukuran selesai, lalu pilih berkas lagi."); return; }
+  tampilkanPesan("Membaca " + file.name + " …");
+  try {
+    const teks = await file.text();
+    tampilkanPesan("Membersihkan data …");
+    await jeda();
+    const ds = bersihkanDataset(uraiCSV(teks));
+    if (ds.pesanan.length === 0) throw new Error("Tidak ada baris yang lolos pembersihan.");
+    app.ds = ds;
+    app.namaBerkas = file.name;
+    tampilkanPesan("");
+    bukaAplikasi();
+  } catch (e) {
+    tampilkanPesan("Gagal memuat " + file.name + ". " + e.message);
+  }
+}
+
+function tampilkanPesan(teks) {
+  $("pesanMuat").textContent = teks;
+  $("pesanMuat").className = "pesan-muat " + (/^(Gagal|Tunggu)/.test(teks) ? "awas" : "redup");
+  if (app.siap && teks) {
+    let p = $("pesanKepala");
+    if (p) p.textContent = teks;
+  }
+}
+
+function gambarStatusData() {
+  const ds = app.ds, el = $("statusData");
+  el.hidden = false;
+  el.innerHTML = (ds
+    ? `<dl><div><dt>Berkas</dt><dd title="${amankan(app.namaBerkas)}">${amankan(app.namaBerkas)}</dd></div>
+       <div><dt>Baris bersih</dt><dd class="ok">${ds.pesanan.length}</dd></div>
+       <div><dt>Dikeluarkan</dt><dd>${jumlahDikeluarkan(ds)}</dd></div></dl>`
+    : `<dl><div><dt>Mode demo</dt><dd>Graf sintetis saja</dd></div></dl>`)
+    + `<button class="tombol garis" id="btnGanti">${ds ? "Ganti berkas" : "Muat CSV"}</button>`
+    + `<span class="kecil awas" id="pesanKepala" role="status"></span>`;
+  $("btnGanti").onclick = () => $("berkas").click();
+}
+
+function bukaAplikasi() {
+  app.siap = true;
+  $("layarAwal").hidden = true;
+  $("tabBar").hidden = false;
+  app.hasilBanding = [];
+  gambarStatusData();
+  rakitPanelBFS("it");
+  rakitPanelBFS("rek");
+  rakitBanding();
+  gambarInfo();
+  pilihTab("it");
+}
+
+// ---- Tab ----
+function pilihTab(kode) {
+  for (const t of TAB) {
+    const aktif = t === kode;
+    $("tab-" + t).setAttribute("aria-selected", aktif);
+    $("tab-" + t).tabIndex = aktif ? 0 : -1;
+    $("panel-" + t).hidden = !aktif;
+  }
+  app.tab = kode;
+  scrollTo(0, Math.min(scrollY, document.querySelector(".kepala").offsetHeight));
+  const p = app.panel[kode];
+  if (p && !p.hasil && !app.sibuk) jalankanBFS(kode);
+  gambarUlang();
+}
+
+// ---- Menu 1 dan 2 ----
+const KODE_SEMU = {
+  it: `jarak[s] = 0;  Q = [s]
+kepala = 0
+while kepala &lt; |Q|
+  u = Q[kepala]
+  kepala = kepala + 1
+  for v in Adj[u]
+<span class="dasar">    if jarak[v] &lt; 0</span>
+      jarak[v] = jarak[u] + 1
+      tambahkan v ke akhir Q`,
+  rek: `bfsLevel(U, mulai)
+  akhir = |U|
+  if mulai == akhir  return U
+  for i = mulai .. akhir-1
+    u = U[i]
+    for v in Adj[u]
+<span class="dasar">      if jarak[v] &lt; 0</span>
+        jarak[v] = jarak[u] + 1
+        tambahkan v ke akhir U
+  return bfsLevel(U, akhir)`,
+};
+
+function rakitPanelBFS(kode) {
+  const rekursif = kode === "rek", ds = app.ds;
+  const p = app.panel[kode] = {
+    kode, rekursif, nama: rekursif ? "BFS rekursif" : "BFS iteratif", hasil: null,
+    sumber: ds ? "data" : "bintang",
+    n: { data: ds ? ds.pesanan.length : 0, bintang: 12, rantai: 12 },
+    maks: { data: ds ? ds.pesanan.length : 0, bintang: 20000, rantai: 20000 },
+  };
+  $("panel-" + kode).innerHTML = `
+  <div class="dua-kolom">
+    <div class="tumpuk">
+      <form class="kartu formulir" id="${kode}-form" novalidate>
+        <div class="isian">
+          <label for="${kode}-sumber">Graf</label>
+          <select id="${kode}-sumber">
+            <option value="data" ${ds ? "" : "disabled"}>Data asli${ds ? "" : " (perlu CSV)"}</option>
+            <option value="bintang">Graf bintang</option>
+            <option value="rantai">Graf rantai</option>
+          </select>
+        </div>
+        <div class="isian">
+          <label for="${kode}-n">Ukuran masukan n</label>
+          <input id="${kode}-n" type="number" inputmode="numeric" min="1" step="1" aria-describedby="${kode}-bantuN ${kode}-galatN">
+          <input id="${kode}-geser" type="range" min="1" step="1" aria-label="Geser ukuran masukan n">
+          <p class="bantu" id="${kode}-bantuN"></p>
+          <p class="galat" id="${kode}-galatN" role="alert" hidden></p>
+        </div>
+        <div class="isian">
+          <label for="${kode}-resto">ID restoran awal</label>
+          <input id="${kode}-resto" type="text" list="${kode}-daftar" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="${kode}-bantuR ${kode}-galatR">
+          <datalist id="${kode}-daftar"></datalist>
+          <p class="bantu" id="${kode}-bantuR"></p>
+          <p class="galat" id="${kode}-galatR" role="alert" hidden></p>
+        </div>
+        <button class="tombol" id="${kode}-jalan" type="submit">Jalankan ${p.nama}</button>
+      </form>
+      <div class="kartu panel-kode">
+        <h3>${rekursif ? "Satu panggilan per level" : "Satu antrean, satu indeks kepala"}</h3>
+        <pre>${KODE_SEMU[kode]}</pre>
+        <p class="kecil redup" style="margin-top:10px">Baris berwarna adalah operasi dasar. Banyaknya tepat dua kali jumlah sisi pada komponen restoran awal, sama untuk kedua versi.</p>
+      </div>
+    </div>
+    <div class="tumpuk" id="${kode}-hasil"></div>
+  </div>`;
+
+  $(kode + "-sumber").value = p.sumber;
+  $(kode + "-sumber").onchange = (e) => { p.sumber = e.target.value; $(kode + "-resto").value = ""; aturN(p); siapkanGraf(p); };
+  let tunda = 0;
+  const berubah = (nilai, dari) => {
+    if (dari !== "n") $(kode + "-n").value = nilai;
+    if (dari !== "geser") $(kode + "-geser").value = nilai;
+    clearTimeout(tunda);
+    tunda = setTimeout(() => siapkanGraf(p), 160);
+  };
+  $(kode + "-n").oninput = (e) => berubah(e.target.value, "n");
+  $(kode + "-geser").oninput = (e) => berubah(e.target.value, "geser");
+  $(kode + "-form").onsubmit = (e) => { e.preventDefault(); clearTimeout(tunda); jalankanBFS(kode); };
+  aturN(p);
+  siapkanGraf(p);
+}
+
+function aturN(p) {
+  const maks = p.maks[p.sumber];
+  $(p.kode + "-n").max = $(p.kode + "-geser").max = maks;
+  $(p.kode + "-n").value = $(p.kode + "-geser").value = p.n[p.sumber];
+  $(p.kode + "-bantuN").textContent = p.sumber === "data"
+    ? `Banyak baris pesanan pertama yang dipakai, 1 sampai ${maks}.`
+    : `Banyak sisi graf, 1 sampai ${maks}.`;
+}
+
+function tampilGalat(idInput, idGalat, pesan) {
+  $(idGalat).hidden = !pesan;
+  $(idGalat).textContent = pesan || "";
+  if (pesan) $(idInput).setAttribute("aria-invalid", "true");
+  else $(idInput).removeAttribute("aria-invalid");
+}
+
+// Restoran bawaan: tambahan jangkauan lewat restoran lain terbanyak, lalu
+// jangkauan terbesar, lalu ID terkecil. Aturannya sama dengan main.go.
+function pilihRestoranBawaan(g, komp, restoran) {
+  const jangkauan = (i) => komp.tujuanPer[komp.anggota[i]];
+  const tambahan = (i) => jangkauan(i) - g.adj[i].length;
+  let pilihan = g.indeks.get(restoran[0]);
+  for (const label of restoran) {
+    const i = g.indeks.get(label);
+    if (tambahan(i) > tambahan(pilihan) || (tambahan(i) === tambahan(pilihan) && jangkauan(i) > jangkauan(pilihan))) pilihan = i;
+  }
+  return { indeks: pilihan, tambahan: tambahan(pilihan), jangkauan: jangkauan(pilihan) };
+}
+
+// Membangun graf untuk n saat ini dan memperbarui daftar restoran.
+function siapkanGraf(p) {
+  const n = Number($(p.kode + "-n").value), maks = p.maks[p.sumber];
+  if (!Number.isInteger(n) || n < 1 || n > maks) {
+    tampilGalat(p.kode + "-n", p.kode + "-galatN", `n harus bilangan bulat 1 sampai ${maks}.`);
+    p.graf = null;
+    return false;
+  }
+  tampilGalat(p.kode + "-n", p.kode + "-galatN", "");
+  p.n[p.sumber] = n;
+  const g = daftarSkenario(app.ds)[p.sumber].bangun(n);
+  const komp = hitungKomponen(g);
+  const restoran = g.label.filter((l) => l[0] === "R").sort();
+  const bawaan = pilihRestoranBawaan(g, komp, restoran);
+  p.graf = { g, komp, n, sumber: p.sumber, bawaan };
+
+  const id = namaSimpul(g.label[bawaan.indeks]);
+  $(p.kode + "-resto").placeholder = id + " (otomatis)";
+  $(p.kode + "-bantuR").textContent = restoran.length === 1
+    ? "Graf ini hanya punya satu restoran."
+    : `Kosongkan untuk memakai ${id}` + (bawaan.tambahan > 0 ? `, yang menjangkau ${bawaan.tambahan} tujuan tambahan lewat restoran lain.` : ", restoran dengan jangkauan terbesar.");
+  $(p.kode + "-daftar").innerHTML = restoran.slice(0, 500).map((l) => `<option value="${amankan(namaSimpul(l))}"></option>`).join("");
+  tampilGalat(p.kode + "-resto", p.kode + "-galatR", "");
+  return true;
+}
+
+function aturSibuk(sibuk) {
+  app.sibuk = sibuk;
+  for (const id of ["it-jalan", "rek-jalan", "btnBanding"]) if ($(id)) $(id).disabled = sibuk;
+}
+
+async function jalankanBFS(kode) {
+  const p = app.panel[kode];
+  if (app.sibuk || !siapkanGraf(p)) return;
+  const { g, komp, n, sumber, bawaan } = p.graf;
+
+  let awal = bawaan.indeks;
+  const ketikan = $(kode + "-resto").value.trim().toUpperCase().replace(/^R:/, "");
+  if (ketikan !== "") {
+    const i = g.indeks.get("R:" + ketikan);
+    if (i === undefined) {
+      tampilGalat(kode + "-resto", kode + "-galatR", `${ketikan} tidak ada ${sumber === "data" ? `di ${n} baris pertama` : "di graf ini"}.`);
+      return;
+    }
+    awal = i;
+  }
+
+  aturSibuk(true);
+  const tombol = $(kode + "-jalan"), teksTombol = tombol.textContent;
+  tombol.textContent = "Mengukur …";
+  await jeda();
+
+  const bfs = p.rekursif ? bfsRekursif : bfsIteratif;
+  const h = { g, komp, n, sumber, awal, urutan: null, jarak: null, stackPenuh: false, waktuSatu: null, waktuMurni: null, waktuSemua: null };
+  try {
+    h.jarak = jarakKosong(g);
+    h.urutan = bfs(g, awal, h.jarak);
+    panaskan(daftarSkenario(app.ds)[sumber]);
+    // Definisi yang sama dengan main.go: termasuk membuat larik jarak V sel.
+    h.waktuSatu = await ukurMedian(() => bfs(g, awal, jarakKosong(g)).length, 20);
+    // Tanpa inisialisasi V sel: larik dipakai ulang, hanya simpul yang
+    // dikunjungi yang dikembalikan ke -1.
+    const jarak = jarakKosong(g);
+    h.waktuMurni = await ukurMedian(() => {
+      const u = bfs(g, awal, jarak);
+      for (let i = 0; i < u.length; i++) jarak[u[i]] = -1;
+      return u.length;
+    }, 20);
+    h.waktuSemua = await ukurMedian(() => telusuriSemua(g, bfs), 20);
+  } catch (e) {
+    if (!galatStack(e)) { aturSibuk(false); tombol.textContent = teksTombol; throw e; }
+    h.stackPenuh = true;
+    if (h.urutan === null || h.waktuSatu === null) {
+      // Struktur level tetap bisa ditampilkan dari versi iteratif.
+      h.jarak = jarakKosong(g);
+      h.urutan = bfsIteratif(g, awal, h.jarak);
+    }
+  }
+  p.hasil = h;
+  aturSibuk(false);
+  tombol.textContent = teksTombol;
+  gambarHasilBFS(p);
+}
+
+function gambarHasilBFS(p) {
+  const h = p.hasil;
+  if (!h) return;
+  const { g, urutan, jarak } = h;
+  const id = namaSimpul(g.label[h.awal]);
+
+  const tujuan = [], nomor = new Map();
+  let langsung = 0;
+  for (const v of urutan) {
+    if (g.label[v][0] !== "D") continue;
+    tujuan.push(v);
+    nomor.set(v, tujuan.length);
+    if (jarak[v] === 1) langsung++;
+  }
+  const L = jarak[urutan[urutan.length - 1]] + 1;
+  const lewat = tujuan.length - langsung;
+  const waktu = (us) => (us === null ? `<span class="penuh">stack penuh</span>` : formatWaktu(us));
+
+  const kpi = [
+    ["Tujuan langsung", langsung, "berjarak 1 langkah"],
+    ["Tujuan terjangkau", tujuan.length, lewat > 0 ? `${lewat} di antaranya lewat restoran lain` : "semuanya tujuan langsung"],
+  ];
+  if (p.rekursif) kpi.push(["Kedalaman rekursi K", L + 1, `${L} level tak kosong + 1 basis; terdalam di graf ini ${h.komp.kMaks}`]);
+  kpi.push(
+    ["Waktu BFS dari restoran ini", waktu(h.waktuSatu), h.waktuMurni === null ? "" : `${formatWaktu(h.waktuMurni).replace(/<\/?small>/g, "")} tanpa inisialisasi larik jarak ${g.label.length} sel`],
+    ["Waktu seluruh graf", waktu(h.waktuSemua), `${h.komp.jumlah} komponen`],
+  );
+
+  const maksBaris = 500;
+  let baris = tujuan.slice(0, maksBaris).map((v, i) => `<tr><td>${i + 1}</td><td class="koord">${amankan(namaSimpul(g.label[v])).replace(",", ",<wbr>")}</td><td class="angka">${jarak[v]}</td></tr>`).join("");
+  if (tujuan.length > maksBaris) baris += `<tr><td colspan="3" class="redup">… ${tujuan.length - maksBaris} tujuan lain</td></tr>`;
+
+  $(p.kode + "-hasil").innerHTML = `
+    <div>
+      <h2>${p.nama} dari ${amankan(id)}</h2>
+      <p class="redup">n = ${h.n}, V = ${g.label.length}, E = ${g.jumlahSisi}</p>
+    </div>
+    ${h.stackPenuh ? `<p class="peringatan">Call stack browser penuh: graf ini butuh ${h.komp.kMaks} pemanggilan bfsLevel yang bertumpuk. Daftar tujuan di bawah diambil dari BFS iteratif, yang hasilnya sama tetapi tidak memakai call stack. Kecilkan n untuk mengukur versi rekursif.</p>` : ""}
+    <div class="kpi">${kpi.map(([label, nilai, ket], i) => `<div class="${i === (p.rekursif ? 2 : 1) ? "utama" : ""}"><div class="label">${label}</div><div class="nilai">${nilai}</div><div class="ket">${ket}</div></div>`).join("")}</div>
+    <div class="kartu">
+      <h3>${p.rekursif ? "Tiap panggilan bfsLevel memproses satu level" : "Simpul ditemukan level demi level"}</h3>
+      <div class="diagram" id="${p.kode}-diagram"></div>
+      <div class="legenda">
+        <span><svg width="20" height="12"><rect x="1" y="1" width="18" height="10" rx="3" fill="none" stroke="var(--aksen)" stroke-width="1.5"/></svg>restoran</span>
+        <span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#3b4056"/></svg>tujuan, bernomor seperti di tabel</span>
+        <span><svg width="22" height="4"><line x1="0" y1="2" x2="22" y2="2" stroke="var(--aksen)" stroke-width="2"/></svg>sisi yang menemukan simpul baru</span>
+        <span><svg width="22" height="4"><line x1="0" y1="2" x2="22" y2="2" stroke="#6b7291" stroke-width="2" stroke-dasharray="3 4"/></svg>simpulnya sudah ditemukan</span>
+      </div>
+    </div>
+    <div class="belah">
+      <div class="kartu">
+        <h3>Titik tujuan terjangkau</h3>
+        <div class="gulung tinggi" tabindex="0" role="region" aria-label="Tabel titik tujuan terjangkau">
+          <table><thead><tr><th>No</th><th>Titik tujuan</th><th class="angka">Langkah BFS</th></tr></thead><tbody>${baris}</tbody></table>
+        </div>
+      </div>
+      <div class="kartu">
+        <h3>${p.rekursif ? "Larik urutan dan rentang tiap panggilan" : "Isi antrean setelah selesai"}</h3>
+        ${buatLarik(g, urutan, jarak, nomor, p.rekursif)}
+        <p class="kecil redup" style="margin-top:14px">${p.rekursif
+          ? "Semua panggilan memakai larik yang sama. Yang dikirim ke panggilan berikutnya hanya indeks mulai, jadi tidak ada penyalinan antrean."
+          : `Indeks kepala maju dari 0 sampai ${urutan.length - 1}. Setiap simpul masuk antrean tepat sekali dan tidak pernah digeser.`}</p>
+      </div>
+    </div>`;
+  p.nomor = nomor;
+  gambarDiagram(p);
+}
+
+function gambarDiagram(p) {
+  const el = $(p.kode + "-diagram");
+  if (!el || !p.hasil || el.clientWidth === 0) return;
+  el.innerHTML = buatDiagramLevel(p.hasil.g, p.hasil.urutan, p.hasil.jarak, p.nomor, p.rekursif, el.clientWidth);
+}
+
+// ---- Menu 3 ----
+function rakitBanding() {
+  const ds = app.ds;
+  const pilihan = [
+    ["data", "Data asli", ds ? `${ds.pesanan.length} baris bersih` : "perlu CSV"],
+    ["bintang", "Graf bintang", "K selalu 3, terbaik bagi rekursi"],
+    ["rantai", "Graf rantai", "K = n + 2, terburuk bagi rekursi"],
+    ["semua", "Semua skenario", ds ? "ketiganya berurutan" : "bintang lalu rantai"],
+  ];
+  $("pilihSkenario").innerHTML = "<legend>Skenario graf</legend>" + pilihan.map(([nilai, nama, ket]) => `
+    <label><input type="radio" name="skenario" value="${nilai}" ${nilai === (ds ? "data" : "bintang") ? "checked" : ""} ${nilai === "data" && !ds ? "disabled" : ""}>
+      ${nilai === "semua" ? `<svg viewBox="0 0 124 42" aria-hidden="true"><g transform="translate(0 0) scale(.62)">${ikonGraf("data").replace(/<\/?svg[^>]*>/g, "")}</g><g transform="translate(70 0) scale(.62)">${ikonGraf("bintang").replace(/<\/?svg[^>]*>/g, "")}</g><g transform="translate(20 24) scale(.62)">${ikonGraf("rantai").replace(/<\/?svg[^>]*>/g, "")}</g></svg>` : ikonGraf(nilai)}
+      <b>${nama}</b><small>${ket}</small></label>`).join("");
+  $("ukuran").value = UKURAN_BAWAAN.join(",");
+  $("hasilBanding").innerHTML = `<div class="kartu"><h3>Yang diukur</h3>
+    <p class="redup" style="max-width:76ch">Satu penelusuran seluruh graf: membuat larik jarak, memeriksa setiap simpul, dan menjalankan BFS dari setiap komponen yang belum tersentuh. Pembentukan graf tidak ikut diukur. Setiap angka adalah median dari 5 sampel, dan urutan iteratif dan rekursif diselang-seling antarukuran.</p></div>`;
+  perbaruiPerkiraan();
+}
+
+function skenarioTerpilih() {
+  const nilai = document.querySelector("input[name=skenario]:checked").value;
+  const semua = daftarSkenario(app.ds);
+  if (nilai !== "semua") return [semua[nilai]];
+  return app.ds ? [semua.data, semua.bintang, semua.rantai] : [semua.bintang, semua.rantai];
+}
+
+function perbaruiPerkiraan() {
+  const contoh = "Pisahkan dengan koma, atau tulis rentang seperti 10-1000:10.";
+  try {
+    const ukuran = uraiUkuran($("ukuran").value);
+    const detik = ukuran.length * skenarioTerpilih().length * 2 * Number($("targetBatch").value) * 9.5 / 1000;
+    $("bantuUkuran").textContent = `${contoh} ${ukuran.length} ukuran, kira-kira ${Math.max(1, Math.round(detik))} detik.`;
+    tampilGalat("ukuran", "galatUkuran", "");
+  } catch (e) {
+    $("bantuUkuran").textContent = contoh;
+  }
+}
+
+async function jalankanBanding() {
+  if (app.sibuk) return;
+  let ukuran;
+  try { ukuran = uraiUkuran($("ukuran").value); }
+  catch (e) { tampilGalat("ukuran", "galatUkuran", e.message); $("ukuran").focus(); return; }
+  tampilGalat("ukuran", "galatUkuran", "");
+
+  const dipilih = skenarioTerpilih(), targetMs = Number($("targetBatch").value);
+  const kendali = app.kendali = { batal: false };
+  const total = dipilih.length * ukuran.length;
+  let langkah = 0;
+  aturSibuk(true);
+  $("btnBatal").hidden = $("progres").hidden = false;
+  $("bilah").value = 0;
+  $("hasilBanding").innerHTML = "";
+  app.hasilBanding = [];
+  try {
+    for (const s of dipilih) {
+      const mulai = performance.now();
+      const awalSkenario = langkah;
+      const hasil = await bandingkan(s, ukuran, targetMs, kendali, (n) => {
+        $("teksProgres").textContent = `Mengukur ${s.nama.toLowerCase()}, n = ${n}. Biarkan tab ini tetap terbuka.`;
+        $("bilah").value = langkah / total;
+        langkah++;
+      });
+      langkah = awalSkenario + ukuran.length;
+      if (hasil.length > 0) {
+        const r = { s, hasil, detik: (performance.now() - mulai) / 1000, targetMs, dibatasi: ukuran[ukuran.length - 1] > s.maks, batasStack: null };
+        const gagal = hasil.find((h) => h.stackPenuh);
+        if (gagal && s.kode === "rantai") {
+          const lolos = hasil.filter((h) => !h.stackPenuh && h.n < gagal.n);
+          r.batasStack = cariBatasRantai(lolos.length ? lolos[lolos.length - 1].n : 1, gagal.n);
+        }
+        app.hasilBanding.push(r);
+        gambarHasilBanding();
+      }
+      if (kendali.batal) break;
+    }
+  } finally {
+    aturSibuk(false);
+    $("btnBatal").hidden = $("progres").hidden = true;
+    if (app.hasilBanding.length === 0) rakitPesanKosong();
+  }
+}
+
+function rakitPesanKosong() {
+  $("hasilBanding").innerHTML = `<div class="kartu redup">Pengukuran dihentikan sebelum ada ukuran yang selesai.</div>`;
+}
+
+function rentangRasio(hasil) {
+  const rasio = hasil.filter((h) => h.n >= 1000 && h.rekursif !== null).map((h) => h.rekursif / h.iteratif);
+  if (rasio.length === 0) return null;
+  return { median: median(rasio), min: Math.min(...rasio), maks: Math.max(...rasio), banyak: rasio.length };
+}
+
+function gambarHasilBanding() {
+  const wadahHasil = $("hasilBanding");
+  let html = "";
+  if (app.hasilBanding.length > 1) {
+    html += `<div class="judul-hasil"><h2>Hasil ${app.hasilBanding.length} skenario</h2><button class="tombol garis" data-aksi="csv-semua">Unduh CSV gabungan</button></div>`;
+  }
+  app.hasilBanding.forEach((r, idx) => {
+    const { s, hasil } = r;
+    const rasio = rentangRasio(hasil);
+    const mIt = kemiringan(hasil, (h) => h.iteratif), mRek = kemiringan(hasil, (h) => h.rekursif);
+    const diperiksa = hasil.filter((h) => h.sama !== null), sama = diperiksa.filter((h) => h.sama).length;
+    const gagal = hasil.filter((h) => h.stackPenuh);
+    const galatPersen = resolusiPewaktu() / r.targetMs * 100;
+    html += `<article class="kartu tumpuk">
+      <div class="judul-hasil">
+        <div><h2>${s.nama}</h2><p class="redup">${s.catatan}</p></div>
+        <div class="unduh">
+          <button class="tombol garis" data-aksi="csv" data-i="${idx}">Unduh CSV</button>
+          <button class="tombol garis" data-aksi="svg" data-i="${idx}">Unduh SVG</button>
+          <button class="tombol garis" data-aksi="svg-terang" data-i="${idx}">SVG latar terang</button>
+        </div>
+      </div>
+      ${r.dibatasi ? `<p class="peringatan">Ukuran di atas ${s.maks} dibatasi ke jumlah baris data.</p>` : ""}
+      ${gagal.length ? `<p class="peringatan">Call stack browser penuh pada n = ${gagal.map((h) => h.n).join(", ")}. BFS rekursif menumpuk satu frame per level, dan graf ini butuh n + 2 frame.${r.batasStack ? ` Di browser ini batasnya sekitar n = ${r.batasStack}.` : ""} BFS iteratif tetap selesai karena antreannya berada di heap.</p>` : ""}
+      <dl class="bacaan">
+        <div><dt>Rasio rekursif / iteratif, n ≥ 1000</dt><dd>${rasio ? `${koma(rasio.median.toFixed(2))}× <small>median dari ${rasio.banyak} ukuran, rentang ${koma(rasio.min.toFixed(2))} sampai ${koma(rasio.maks.toFixed(2))}</small>` : `<small>tidak ada ukuran n ≥ 1000 yang selesai</small>`}</dd></div>
+        <div><dt>Kemiringan log-log terhadap V + E, n ≥ 1000</dt><dd>${mIt === null ? `<small>perlu minimal 3 ukuran n ≥ 1000</small>` : `<span class="titik" style="background:var(--iteratif)"></span>${koma(mIt.toFixed(2))} &nbsp; <span class="titik" style="background:var(--rekursif)"></span>${mRek === null ? "–" : koma(mRek.toFixed(2))}<small>1 berarti linear, 2 berarti kuadratik</small>`}</dd></div>
+        <div><dt>Larik jarak identik</dt><dd class="${sama === diperiksa.length && sama > 0 ? "sama" : "awas"}">${sama} dari ${diperiksa.length} graf<small>dibandingkan elemen demi elemen</small></dd></div>
+      </dl>
+      <div class="grafik" data-grafik="${idx}"></div>
+      <div class="gulung" tabindex="0" role="region" aria-label="Tabel hasil ${s.nama}">
+        <table class="tabel-ukur"><thead><tr><th class="angka">n</th><th class="angka">V</th><th class="angka">E</th><th class="angka">Kedalaman K</th><th class="angka">Iteratif (µs)</th><th class="angka">Rekursif (µs)</th><th class="angka">Rasio Rek/It</th><th>Hasil sama?</th></tr></thead>
+        <tbody>${hasil.map((h) => `<tr><td class="angka">${h.n}</td><td class="angka">${h.V}</td><td class="angka">${h.E}</td><td class="angka">${h.K}</td><td class="angka">${formatMikro(h.iteratif)}</td><td class="angka">${h.rekursif === null ? `<span class="awas">stack penuh</span>` : formatMikro(h.rekursif)}</td><td class="angka">${h.rekursif === null ? "–" : koma((h.rekursif / h.iteratif).toFixed(2)) + "×"}</td><td>${h.sama === null ? `<span class="redup">tidak diperiksa</span>` : h.sama ? `<span class="sama">✓ sama</span>` : `<span class="awas">✗ berbeda</span>`}</td></tr>`).join("")}</tbody></table>
+      </div>
+      <p class="kecil redup">Waktu = median 5 sampel dari satu penelusuran seluruh graf, batch minimal ${r.targetMs} ms. Resolusi pewaktu browser ini ${koma(Number(resolusiPewaktu().toPrecision(2)))} ms, jadi galat pembulatan per sampel paling besar sekitar ${koma(Number(galatPersen.toPrecision(2)))}%. Lama pengukuran ${koma(r.detik.toFixed(1))} detik.</p>
+    </article>`;
+  });
+  wadahHasil.innerHTML = html;
+  gambarSemuaGrafik();
+}
+
+function gambarSemuaGrafik() {
+  for (const el of document.querySelectorAll("[data-grafik]")) {
+    if (el.clientWidth === 0) continue;
+    const r = app.hasilBanding[Number(el.dataset.grafik)];
+    const lebar = el.clientWidth;
+    el.innerHTML = buatGrafikSVG(r.hasil, { palet: PALET_GELAP, lebar, tinggi: lebar < 560 ? 300 : 400, nama: r.s.nama, catatan: r.s.catatan });
+  }
+}
+
+function tanganiUnduh(e) {
+  const tombol = e.target.closest("[data-aksi]");
+  if (!tombol) return;
+  const r = app.hasilBanding[Number(tombol.dataset.i)];
+  const aksi = tombol.dataset.aksi;
+  if (aksi === "csv-semua") unduh("running_time_semua.csv", buatCSV(app.hasilBanding), "text/csv");
+  else if (aksi === "csv") unduh("running_time_" + r.s.kode + ".csv", buatCSV([r]), "text/csv");
+  else {
+    const terang = aksi === "svg-terang";
+    const svg = buatGrafikSVG(r.hasil, { palet: terang ? PALET_TERANG : PALET_GELAP, lebar: 820, tinggi: 480, nama: r.s.nama, catatan: r.s.catatan, judul: true });
+    unduh("grafik_" + r.s.kode + (terang ? "_terang" : "") + ".svg", svg, "image/svg+xml");
+  }
+}
+
+// ---- Menu 4 ----
+function gambarInfo() {
+  const ds = app.ds;
+  const nAcuan = ds ? ds.pesanan.length : 9199;
+  const baris = [];
+  let gData = null, kData = null;
+  if (ds) {
+    gData = bangunGraf(ds.pesanan, nAcuan);
+    kData = hitungKomponen(gData);
+    baris.push(["Data asli", gData, kData]);
+  }
+  for (const [nama, buat] of [["Graf bintang", grafBintang], ["Graf rantai", grafRantai]]) {
+    const g = buat(nAcuan);
+    baris.push([nama, g, hitungKomponen(g)]);
+  }
+
+  let html = "";
+  if (ds) {
+    const keluar = jumlahDikeluarkan(ds), V = gData.label.length;
+    let restoran = 0;
+    for (const l of gData.label) if (l[0] === "R") restoran++;
+    const persen = (x) => koma((x / ds.totalBaris * 100).toFixed(1)) + "%";
+    const kpi = [
+      ["Total baris CSV", ds.totalBaris, "tanpa baris nama kolom"],
+      ["Baris dipakai", ds.pesanan.length, persen(ds.pesanan.length) + " dari seluruh baris"],
+      ["Baris dikeluarkan", keluar, persen(keluar) + " dari seluruh baris"],
+      ["Simpul V", V, `${restoran} restoran, ${V - restoran} tujuan`],
+      ["Sisi unik E", gData.jumlahSisi, `dari ${ds.pesanan.length} pesanan`],
+      ["Komponen terhubung", kData.jumlah, `terbesar ${kData.terbesar} simpul`],
+    ];
+    const hitung = new Map();
+    for (const u of kData.ukuran) hitung.set(u, (hitung.get(u) || 0) + 1);
+    const min = Math.min(...hitung.keys()), maks = Math.max(...hitung.keys());
+    const puncak = Math.max(...hitung.values());
+    let batang = "";
+    if (maks - min <= 30) {
+      for (let u = min; u <= maks; u++) {
+        const c = hitung.get(u) || 0;
+        batang += `<div title="${c} komponen berisi ${u} simpul"><span>${c || ""}</span>${c ? `<span class="batang" style="height:${(c / puncak * 72).toFixed(1)}%"></span>` : ""}<span class="sumbu">${u}</span></div>`;
+      }
+    }
+    html += `<div class="kpi">${kpi.map(([a, b, c]) => `<div><div class="label">${a}</div><div class="nilai">${b}</div><div class="ket">${c}</div></div>`).join("")}</div>
+    <div class="belah">
+      <div class="kartu"><h3>Alasan baris dikeluarkan</h3>
+        <table><thead><tr><th>Alasan</th><th class="angka">Baris</th></tr></thead><tbody>
+        ${Object.keys(ALASAN).map((k) => `<tr><td>${ALASAN[k]}</td><td class="angka">${ds.dikeluarkan[k]}</td></tr>`).join("")}
+        </tbody></table>
+      </div>
+      <div class="kartu"><h3>Banyak komponen menurut ukurannya</h3>
+        ${batang ? `<div class="histo">${batang}</div><p class="kecil redup" style="margin-top:8px;text-align:center">Banyak simpul dalam komponen</p>` : `<p class="redup">Ukuran komponen ${min} sampai ${maks} simpul.</p>`}
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="kartu"><h3>Belum ada CSV</h3><p class="redup" style="max-width:70ch">Mode demo hanya memuat graf sintetis, jadi ringkasan pembersihan data belum tersedia. <button class="tombol tautan" id="btnMuatInfo">Muat Food_Time new.csv</button> untuk melihatnya.</p></div>`;
+  }
+
+  const [, gA, kA] = baris[0];
+  const operasi = gA.label.length + 2 * gA.jumlahSisi;
+  html += `<div class="kartu"><h3>Kompleksitas</h3>
+    <div class="gulung"><table>
+      <thead><tr><th>Aspek</th><th><span class="titik" style="background:var(--iteratif)"></span>BFS iteratif</th><th><span class="titik" style="background:var(--rekursif)"></span>BFS rekursif per level</th></tr></thead>
+      <tbody>
+        <tr><td>Waktu, seluruh graf</td><td>O(V + E)</td><td>O(V + E) + O(L) pemanggilan</td></tr>
+        <tr><td>Operasi dasar jarak[v] &lt; 0</td><td>V + 2E = ${operasi}</td><td>V + 2E = ${operasi}</td></tr>
+        <tr><td>Pemanggilan bfsLevel</td><td>tidak ada</td><td>${kA.kTotal} untuk seluruh graf</td></tr>
+        <tr><td>Kedalaman call stack</td><td>tidak bergantung graf</td><td>K = L + 1, terdalam ${kA.kMaks}</td></tr>
+        <tr><td>Ruang tambahan</td><td>Θ(V)</td><td>Θ(V) + Θ(L) frame</td></tr>
+      </tbody></table></div>
+    <p class="redup" style="max-width:78ch;margin-top:12px">L adalah banyak level BFS dan tidak pernah melebihi V. Karena itu suku O(L) terserap ke O(V + E): kedua algoritma berada di kelas waktu yang sama, dan yang berbeda hanya konstanta serta pemakaian call stack. Angka di tabel ini dihitung dari ${baris[0][0].toLowerCase()} dengan n = ${nAcuan}.</p>
+  </div>
+  <div class="kartu"><h3>Bentuk graf pada n = ${nAcuan}</h3>
+    <div class="gulung"><table class="tabel-ukur">
+      <thead><tr><th>Graf</th><th class="angka">V</th><th class="angka">E</th><th class="angka">Komponen</th><th class="angka">V + 2E</th><th class="angka">K terdalam</th><th class="angka">Total pemanggilan</th></tr></thead>
+      <tbody>${baris.map(([nama, g, k]) => `<tr><td>${nama}</td><td class="angka">${g.label.length}</td><td class="angka">${g.jumlahSisi}</td><td class="angka">${k.jumlah}</td><td class="angka">${g.label.length + 2 * g.jumlahSisi}</td><td class="angka">${k.kMaks}</td><td class="angka">${k.kTotal}</td></tr>`).join("")}</tbody></table></div>
+    <p class="redup" style="max-width:78ch;margin-top:12px">Graf bintang dan graf rantai punya V dan E yang sama, jadi perbedaan waktu di antara keduanya bukan akibat ukuran graf. BFS iteratif pun bisa lebih lambat pada rantai walau tidak memakai rekursi. Untuk menilai biaya rekursi saja, bandingkan rasio Rek/It kedua graf, bukan waktu rekursifnya.</p>
+  </div>`;
+  $("panel-info").innerHTML = html;
+  if ($("btnMuatInfo")) $("btnMuatInfo").onclick = () => $("berkas").click();
+}
+
+// ---- Gambar ulang saat lebar layar berubah ----
+function gambarUlang() {
+  gambarSemuaGrafik();
+  for (const kode of ["it", "rek"]) if (app.panel[kode]) gambarDiagram(app.panel[kode]);
+}
+
+// ---- Pemasangan peristiwa ----
+$("bentukAwal").innerHTML = [
+  ["data", "Data asli", "Restoran dan titik tujuan dari riwayat pesanan. Terpecah menjadi banyak komponen kecil."],
+  ["bintang", "Graf bintang", "Satu pusat ke n daun. Rekursi hanya sedalam 3 panggilan."],
+  ["rantai", "Graf rantai", "Lintasan n sisi. Rekursi sedalam n + 2 panggilan dan bisa memenuhi call stack."],
+].map(([k, nama, ket]) => `<div>${ikonGraf(k)}<div><b>${nama}</b><p class="kecil redup">${ket}</p></div></div>`).join("");
+
+$("btnPilih").onclick = () => $("berkas").click();
+$("btnDemo").onclick = () => { app.ds = null; bukaAplikasi(); };
+$("berkas").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; muatBerkas(f); };
+
+// Seluruh halaman menerima berkas yang dijatuhkan.
+addEventListener("dragover", (e) => { e.preventDefault(); $("jatuhkan").classList.add("di-atas"); });
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("jatuhkan").classList.remove("di-atas"); });
+addEventListener("drop", (e) => {
+  e.preventDefault();
+  $("jatuhkan").classList.remove("di-atas");
+  if (e.dataTransfer && e.dataTransfer.files.length > 0) muatBerkas(e.dataTransfer.files[0]);
+});
+
+TAB.forEach((t, i) => {
+  $("tab-" + t).onclick = () => pilihTab(t);
+  $("tab-" + t).onkeydown = (e) => {
+    const geser = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!geser) return;
+    const tujuan = TAB[(i + geser + TAB.length) % TAB.length];
+    pilihTab(tujuan);
+    $("tab-" + tujuan).focus();
+  };
+});
+
+$("formBanding").onsubmit = (e) => { e.preventDefault(); jalankanBanding(); };
+$("btnBatal").onclick = () => { if (app.kendali) app.kendali.batal = true; };
+$("ukuran").oninput = perbaruiPerkiraan;
+$("targetBatch").onchange = perbaruiPerkiraan;
+$("pilihSkenario").onchange = perbaruiPerkiraan;
+$("hasilBanding").onclick = tanganiUnduh;
+
+let tundaUkuran = 0;
+addEventListener("resize", () => { clearTimeout(tundaUkuran); tundaUkuran = setTimeout(gambarUlang, 120); });
+</script>
+</body>
+</html>

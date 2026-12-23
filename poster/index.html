@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poster BFS iteratif vs rekursif</title>
+<meta name="claude:search" content="Poster ilmiah tugas besar Analisis Kompleksitas Algoritma yang membandingkan BFS iteratif dan BFS rekursif pada graf restoran dan titik tujuan dari dataset pengantaran makanan. Berisi model graf, pseudocode, hasil analisis kompleksitas, relasi rekurens, grafik running time log-log, dan kesimpulan. Tampilan putih bersih dengan satu blok kuning untuk angka utama, mirip poster konferensi akademik.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--slate:light-dark(#4f5b67,#a9b4bf);--line:light-dark(#d9dee3,#2a323a);--panel:light-dark(#f4f6f8,#171d23);--y:#ffd84a;--it:light-dark(#1f5fbf,#6ea8ff);--rk:light-dark(#c0392b,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-top:10px solid var(--ink);padding-bottom:clamp(16px,2.5vw,32px)}
+.course{font-weight:700;color:var(--slate);margin:0 0 10px}
+h1{font-size:clamp(30px,4.4vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;max-width:24ch}
+.sub{font-size:clamp(17px,1.6vw,20px);color:var(--slate);margin:0 0 18px;max-width:62ch}
+.who{display:flex;flex-wrap:wrap;gap:6px 28px;font-size:15px}
+.who b{font-weight:700}
+h2{font-size:clamp(22px,2.2vw,28px);line-height:1.15;margin:0 0 12px;font-weight:800}
+h3{font-size:17px;margin:0 0 6px;font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+.grid{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.two{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.key{background:var(--y);color:#101418;padding:clamp(20px,3vw,36px);display:grid;gap:18px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.key div{display:flex;flex-direction:column}
+.key strong{font-size:clamp(38px,5vw,64px);line-height:1;font-weight:800;letter-spacing:-.02em}
+.key span{font-size:15px;font-weight:600;margin-top:6px}
+.alt{background:var(--panel)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:14px 0 0}
+.nums div{border-top:3px solid var(--ink);padding-top:6px}
+.nums strong{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.nums span{font-size:14px;color:var(--slate)}
+pre{font:13.5px/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);padding:14px 16px;margin:0 0 10px;overflow-x:auto}
+.alt pre{background:var(--bg)}
+svg{display:block;width:100%}
+svg text{font-family:Manrope,system-ui,sans-serif;fill:var(--ink)}
+.cap{font-size:14px;color:var(--slate);margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:800;border-bottom:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.track{position:relative;height:30px;background:var(--panel);border:1px solid var(--line)}
+.alt .track{background:var(--bg)}
+.fill{position:absolute;top:0;bottom:0;background:var(--slate)}
+.fill.hot{background:var(--rk)}
+.fill.hot em{right:6px;transform:translateY(-50%);padding:0;color:#fff}
+.one{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--ink)}
+.fill em{position:absolute;right:-.2em;top:50%;transform:translate(100%,-50%);font-style:normal;font-weight:700;font-size:14px;padding-left:8px;white-space:nowrap}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:4px 0 8px}
+.legend i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+.charts{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+ol.end{margin:0;padding-left:1.2em}ol.end li{margin-bottom:10px;max-width:68ch}
+footer.band{border-top:1px solid var(--line);font-size:14px;color:var(--slate)}
+footer p{max-width:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+@media print{@page{size:A1 portrait;margin:12mm}body{font-size:14px}.band{padding-block:18px}.key,.track,.fill,.alt{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <p class="course">Tugas Besar Analisis Kompleksitas Algoritma · Universitas Telkom</p>
+  <h1>BFS iteratif dan rekursif sama-sama Θ(V+E), tetapi kedalaman rekursi yang membedakan</h1>
+  <p class="sub">Studi kasus: jangkauan restoran pada graf pesanan dari dataset <i>Food Delivery Time</i> (10.000 baris), diukur dengan program Go dan Python.</p>
+  <div class="who">
+    <span><b>Gilbert Geraldo</b> · 103052500054</span>
+    <span><b>Benedictus Naruna Damba Prabawa</b> · 103052500065</span>
+    <span>Kelas DS-49-02 · S1 Sains Data</span>
+  </div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="key">
+    <div><strong>V + 2E</strong><span>perbandingan pada kedua algoritma saat menelusuri seluruh graf (10.702 pada data penuh)</span></div>
+    <div><strong>1,76×</strong><span>rekursif lebih lambat pada graf rantai, n = 9.199, karena 9.201 pemanggilan bertumpuk</span></div>
+    <div><strong>≈ 1×</strong><span>pada graf bintang dan data asli, karena kedalaman rekursi hanya 3 sampai 5</span></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Dari data pesanan menjadi graf</h2>
+    <p>Setiap pesanan menghubungkan restoran (kode dari <code>Delivery_person_ID</code>, misalnya <code>AGRRES07</code>) dengan koordinat tujuan. Pesanan berulang menjadi satu sisi. Koordinat rusak seperti <code>12.972.793</code> dipulihkan menjadi 12,972793; baris yang tidak bisa dipulihkan dikeluarkan.</p>
+    <p>Graf yang dihasilkan tidak berarah dan bipartit. "Terjangkau" berarti tersambung lewat riwayat pesanan, dan langkah BFS dihitung dalam sisi, bukan kilometer.</p>
+    <div class="nums">
+      <div><strong>9.199</strong><span>baris bersih dari 10.000</span></div>
+      <div><strong>3.824</strong><span>simpul (390 restoran)</span></div>
+      <div><strong>3.439</strong><span>sisi</span></div>
+      <div><strong>388</strong><span>komponen terhubung</span></div>
+    </div>
+  </div>
+  <div>
+    <svg id="g" viewBox="0 0 560 330" role="img" aria-label="Level BFS dari restoran AGRRES07: empat tujuan langsung di langkah 1, restoran AGRRES08 di langkah 2, empat tujuan lagi di langkah 3"></svg>
+    <p class="cap">BFS dari AGRRES07: langsung mengirim ke 4 titik, tetapi menjangkau 8 titik lewat dua tujuan bersama dengan AGRRES08. Dari 390 restoran, hanya 4 yang jangkauannya bertambah dengan cara ini.</p>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Dua bentuk BFS, keluaran identik</h2>
+  <div class="two">
+    <div>
+      <h3>BFS iteratif: antrean eksplisit</h3>
+<pre>BFS-ITERATIF(G, s)
+  jarak[s] ← 0 ; antrean ← [s] ; kepala ← 0
+  while kepala &lt; |antrean|
+    u ← antrean[kepala] ; kepala ← kepala + 1
+    for v in Adj[u]
+      if jarak[v] &lt; 0                  ▹ operasi dasar
+        jarak[v] ← jarak[u] + 1
+        tambahkan v ke antrean</pre>
+      <p>Ruang tambahan Θ(V) untuk larik jarak dan antrean. Tidak bergantung pada kedalaman graf.</p>
+    </div>
+    <div>
+      <h3>BFS rekursif: satu pemanggilan per level</h3>
+<pre>BFS-LEVEL(G, urutan, mulai, jarak)
+  akhir ← |urutan|
+  if mulai = akhir then return     ▹ basis
+  for u in urutan[mulai .. akhir-1]
+    for v in Adj[u]
+      if jarak[v] &lt; 0                  ▹ operasi dasar
+        jarak[v] ← jarak[u] + 1
+        tambahkan v ke urutan
+  return BFS-LEVEL(G, urutan, akhir, jarak)</pre>
+      <p>Frontier ditandai rentang indeks pada satu daftar bersama. Ruang tambahan Θ(V) + Θ(L) <i>frame</i> stack, dengan L banyak level.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Analisis kompleksitas</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Aspek</th><th>Iteratif</th><th>Rekursif</th></tr></thead>
+      <tbody>
+        <tr><td>Operasi dasar, seluruh graf</td><td>V + 2E</td><td>V + 2E</td></tr>
+        <tr><td>Kelas waktu</td><td>Θ(V + E)</td><td>Θ(V + E)</td></tr>
+        <tr><td>Ruang tambahan</td><td>Θ(V)</td><td>Θ(V) + Θ(L)</td></tr>
+        <tr><td>BFS dari satu restoran</td><td>Θ(1) terbaik, Θ(V + E) terburuk</td><td>sama</td></tr>
+        <tr><td>Kedalaman stack</td><td>tidak ada</td><td>3 (bintang), Θ(log V) (pohon seimbang), V + 1 (rantai)</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>Relasi rekurens</h2>
+    <p><b>Perbandingan versi rekursif.</b> R(j) = d<sub>L−j</sub> + R(j−1), R(0) = 0. Dengan substitusi, R = Σ derajat = 2|E<sub>s</sub>|, sama dengan versi iteratif. Banyak pemanggilan K = L + 1.</p>
+    <p><b>Graf rantai (terburuk).</b> W(i) = W(i−1) + 2, W(0) = 1, memberi W(i) = 2i + 1 dengan metode substitusi dan homogen. Fungsi waktunya T(i) = θi + t<sub>0</sub> dengan metode non-homogen.</p>
+    <p><b>Pohon b-ary seimbang.</b> Dengan perubahan peubah, kedalaman = log<sub>b</sub>((b−1)n + 1) ∈ Θ(log n).</p>
+    <p><b>Jebakan desain.</b> Varian naif yang menyalin antrean setiap pemanggilan memenuhi N(q) = N(q−1) + q, sehingga N(q) = q(q+1)/2 ∈ Θ(q²).</p>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Running time terukur mengikuti teori</h2>
+  <p>Program Go, 13 ukuran masukan n = 1 sampai 9.199, median 5 sampel. Skala log–log: garis lurus dengan kemiringan 1 berarti pertumbuhan linear.</p>
+  <div class="legend"><span><i style="background:var(--it)"></i>BFS iteratif</span><span><i style="background:var(--rk)"></i>BFS rekursif</span></div>
+  <div class="charts">
+    <figure style="margin:0"><h3>Graf rantai (terburuk rekursi)</h3><svg class="ch" data-k="rantai" height="250" aria-label="Running time pada graf rantai"></svg><p class="cap">Kemiringan 1,00 (iteratif) dan 1,05 (rekursif)</p></figure>
+    <figure style="margin:0"><h3>Graf bintang (terbaik rekursi)</h3><svg class="ch" data-k="bintang" height="250" aria-label="Running time pada graf bintang"></svg><p class="cap">Kemiringan 1,05 dan 1,08</p></figure>
+    <figure style="margin:0"><h3>Data asli</h3><svg class="ch" data-k="data" height="250" aria-label="Running time pada data asli"></svg><p class="cap">Kemiringan 0,83 dan 0,75: ada biaya tetap per komponen</p></figure>
+  </div>
+  <div class="two" style="margin-top:28px">
+    <div>
+      <h3>Rasio waktu rekursif / iteratif, n ≥ 1.000</h3>
+      <div class="bars" id="ratio"></div>
+      <p class="cap">Garis putus-putus = 1 (sama cepat). Pada graf rantai, tambahan sekitar 5–20 ns per level rekursi.</p>
+    </div>
+    <div>
+      <h3>Python lawan Go pada n = 9.199</h3>
+      <p>Python 10–24 kali lebih lambat daripada Go, tetapi pola pertumbuhannya sama. Pada graf rantai rekursif Python 1,56–2,26 kali iteratif, dan baru bisa berjalan setelah batas rekursi bawaan (1.000) dinaikkan.</p>
+      <p>Kedua program menghasilkan jarak yang identik pada semua 39 pengukuran, dan kedalaman rekursi terukur tepat sama dengan prediksi: 3 pada graf bintang dan n + 2 pada graf rantai.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Kesimpulan</h2>
+  <ol class="end">
+    <li>Kedua BFS melakukan tepat V + 2E perbandingan dan berada di kelas Θ(V + E). Pengukuran membenarkannya dengan kemiringan log–log 1,00–1,08 pada graf sintetis.</li>
+    <li>Perbedaannya hanya pada ruang: versi rekursif menambah satu <i>frame</i> stack per level, dari 3 pada graf bintang hingga V + 1 pada graf rantai.</li>
+    <li><b>BFS iteratif lebih tepat sebagai pilihan umum</b>, karena kinerjanya tidak bergantung pada kedalaman graf dan tidak berisiko kehabisan stack. BFS rekursif layak bila graf diketahui dangkal, seperti data pengiriman ini (kedalaman ≤ 5).</li>
+    <li>Rekursi harus memakai rentang indeks pada satu daftar bersama; menyalin antrean menaikkan biaya menjadi kuadratik.</li>
+  </ol>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>Data: dataset <i>Food Delivery Time</i> (Kaggle, willianoliveiragibin). Kode, data hasil, dan laporan lengkap: github.com/Gilbertgeraldo/Tubes-Analisis-Kompleksitas-Algoritma. Pengukuran pada Windows 11, go1.25.1.</p>
+</div></footer>
+
+<script>
+{
+const D={
+data:[[1,0.1220,0.1810],[10,0.9680,0.9300],[20,1.8180,1.8500],[50,3.6780,4.7810],[100,7.6600,8.9080],[200,14.6440,19.5860],[500,31.0180,35.4950],[1000,72.6070,87.4770],[2000,104.4780,111.2130],[4000,142.7790,167.6050],[6000,138.9490,208.7210],[8000,269.9420,259.8460],[9199,255.8230,240.3370]],
+bintang:[[1,0.1370,0.2470],[10,1.0200,0.9850],[20,1.8880,1.5880],[50,4.2390,4.2880],[100,15.7450,6.5740],[200,12.9290,11.0980],[500,18.2910,11.7030],[1000,26.2010,23.4080],[2000,58.2320,50.9060],[4000,122.4010,119.5300],[6000,165.3600,145.2970],[8000,237.4600,204.9690],[9199,283.8780,290.4260]],
+rantai:[[1,0.0740,0.0940],[10,0.4860,0.5220],[20,0.7300,0.9120],[50,1.6310,1.7140],[100,4.1210,3.2330],[200,5.3310,6.9140],[500,12.8300,16.9010],[1000,29.9880,39.7200],[2000,62.9030,85.8030],[4000,143.0000,217.6660],[6000,215.3200,248.1160],[8000,258.5130,354.4680],[9199,247.5750,434.9850]]};
+const NS='http://www.w3.org/2000/svg';
+const lg=Math.log10;
+function draw(svg){
+  const W=svg.clientWidth||320,H=250,m={l:46,r:24,t:10,b:34};
+  const x=n=>m.l+(lg(n)-0)/(lg(10000))*(W-m.l-m.r);
+  const y=t=>H-m.b-(lg(t)+1.3)/(lg(1000)+1.3)*(H-m.t-m.b);
+  let s='';
+  [0.1,1,10,100].forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end" font-size="12">${String(t).replace('.',',')}</text>`});
+  [1,10,100,1000,10000].forEach(n=>{s+=`<text x="${x(n)}" y="${H-m.b+16}" text-anchor="middle" font-size="12">${n.toLocaleString('id-ID')}</text>`});
+  s+=`<text x="${(W+m.l)/2}" y="${H-2}" text-anchor="middle" font-size="12">n</text><text x="${m.l-6}" y="${y(1000)+4}" text-anchor="end" font-size="12" font-weight="700">µs</text>`;
+  const rows=D[svg.dataset.k];
+  [[1,'var(--it)'],[2,'var(--rk)']].forEach(([i,c])=>{
+    const pts=rows.map(r=>`${x(r[0]).toFixed(1)},${y(r[i]).toFixed(1)}`).join(' ');
+    s+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5"/>`;
+    s+=rows.map(r=>`<circle cx="${x(r[0])}" cy="${y(r[i])}" r="3" fill="${c}"/>`).join('');
+  });
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+const charts=[...document.querySelectorAll('svg.ch')];
+const ro=new ResizeObserver(()=>charts.forEach(draw));
+charts.forEach(c=>ro.observe(c));
+
+const R=[['Graf rantai',1.15,1.76,true],['Graf bintang',0.86,1.02,false],['Data asli',0.94,1.20,false]];
+const max=2;
+document.getElementById('ratio').innerHTML=R.map(([k,a,b,h])=>`<div class="bar"><span>${k}</span><div class="track"><div class="one" style="left:${100/max}%"></div><div class="fill${h?' hot':''}" style="left:${a/max*100}%;width:${(b-a)/max*100}%"><em>${String(a).replace('.',',')}–${b.toFixed(2).replace('.',',')}</em></div></div></div>`).join('');
+
+const g=document.getElementById('g');
+const cols=[40,190,330,480],L=[{x:cols[0],ys:[165],lab:['AGRRES07'],r:1},{x:cols[1],ys:[45,125,205,285],lab:['D1','D2','D3','D4']},{x:cols[2],ys:[165],lab:['AGRRES08'],r:1},{x:cols[3],ys:[45,125,205,285],lab:['D5','D6','D7','D8']}];
+let s='';
+const E=[[0,0,1,0],[0,0,1,1],[0,0,1,2],[0,0,1,3],[2,0,1,1],[2,0,1,2],[2,0,3,0],[2,0,3,1],[2,0,3,2],[2,0,3,3]];
+E.forEach(([a,i,b,j])=>{s+=`<line x1="${L[a].x}" y1="${L[a].ys[i]}" x2="${L[b].x}" y2="${L[b].ys[j]}" stroke="var(--slate)" stroke-width="${(a===2&&b===1)?3:1.5}" ${(a===2&&b===1)?'':'opacity=".6"'}/>`});
+L.forEach((c,li)=>{c.ys.forEach((yy,k)=>{
+  s+=c.r?`<rect x="${c.x-34}" y="${yy-18}" width="68" height="36" fill="${li===0?'#ffd84a':'var(--bg)'}" stroke="var(--ink)" stroke-width="2"/><text x="${c.x}" y="${yy+4}" text-anchor="middle" font-size="12" font-weight="800" ${li===0?'style="fill:#101418"':''}>${c.lab[k]}</text>`
+        :`<circle cx="${c.x}" cy="${yy}" r="17" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${c.x}" y="${yy+4}" text-anchor="middle" font-size="12" font-weight="700">${c.lab[k]}</text>`});
+  s+=`<text x="${c.x}" y="322" text-anchor="middle" font-size="13" font-weight="800">langkah ${li}</text>`;
+});
+g.innerHTML=s;
+}
+</script>
+</body>
+</html>
