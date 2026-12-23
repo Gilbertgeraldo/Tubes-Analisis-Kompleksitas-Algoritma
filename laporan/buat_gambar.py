@@ -3,7 +3,7 @@
 
 Jalankan dari folder TUBES:
 
-    python laporan/gambar/buat_gambar.py
+    python laporan/buat_gambar.py
 
 Setiap gambar disimpan dua kali di folder ``laporan/gambar``:
 
@@ -34,7 +34,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Patch, Rectangle  # noqa: E402
 from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, NullFormatter  # noqa: E402
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent / "gambar"  # dibuat otomatis, tidak disimpan di git
 ROOT = HERE.parent.parent
 
 # ----------------------------------------------------------------------------
@@ -1489,6 +1489,7 @@ def main():
     py = muat_python()
     adj, bobot, komps = muat_graf()
     adj_l, bobot_l, jarak, lab = muat_agrres07(adj, bobot)
+    HERE.mkdir(exist_ok=True)
     print("Membuat gambar ke", HERE)
     gambar_alur_penelitian(go)
     gambar_pembersihan_data()
