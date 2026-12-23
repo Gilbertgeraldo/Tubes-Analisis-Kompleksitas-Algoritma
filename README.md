@@ -1,6 +1,6 @@
 # Analisis BFS Food Delivery Time
 
-Data dibaca dari file lokal `Food_Time new.csv` di folder ini. Semua program (Python, Go, dan notebook) membaca file tersebut dan tidak mengunduh apa pun dari internet. File ini salinan utuh dataset [Food Delivery Time di Kaggle](https://www.kaggle.com/datasets/willianoliveiragibin/food-delivery-time); link tersebut hanya dicantumkan sebagai referensi asal data. File CSV tidak diubah. Program Python hanya membutuhkan Python 3.9 atau lebih baru; tidak ada paket tambahan.
+Data dibaca dari file lokal `data_asli/Food_Time new.csv`. Semua program (Python, Go, dan notebook) membaca file tersebut dan tidak mengunduh apa pun dari internet. File ini salinan utuh dataset [Food Delivery Time di Kaggle](https://www.kaggle.com/datasets/willianoliveiragibin/food-delivery-time); link tersebut hanya dicantumkan sebagai referensi asal data. File CSV tidak diubah. Program Python hanya membutuhkan Python 3.9 atau lebih baru; tidak ada paket tambahan.
 
 ## Menjalankan
 
@@ -73,7 +73,7 @@ Catatan pengukuran: resolusi `time.Now()` di Windows sekitar 0,5 ms. Karena itu 
 
 ## Versi web
 
-`web/index.html` adalah versi web dari program Go dalam satu berkas HTML, tanpa instalasi dan tanpa koneksi internet. Buka di browser, lalu pilih `Food_Time new.csv`. Berkas dibaca langsung di browser. Keempat menunya sama dengan aplikasi Go; tanpa CSV hanya graf bintang dan graf rantai yang tersedia.
+`web/index.html` adalah versi web dari program Go dalam satu berkas HTML, tanpa instalasi dan tanpa koneksi internet. Buka di browser, lalu pilih `data_asli/Food_Time new.csv`. Berkas dibaca langsung di browser. Keempat menunya sama dengan aplikasi Go; tanpa CSV hanya graf bintang dan graf rantai yang tersedia.
 
 Running time di browser berbeda dari angka Go di laporan karena bahasa dan mesinnya berbeda. Pada graf rantai yang panjang, versi rekursif dapat memenuhi call stack browser; batasnya bergantung pada browser, dan program menampilkan peringatan.
 

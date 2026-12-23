@@ -57,7 +57,7 @@ func TestTujuanBersamaMenyambungkanRestoran(t *testing.T) {
 }
 
 func TestIteratifDanRekursifIdentik(t *testing.T) {
-	ds, err := BacaDataset("../Food_Time new.csv")
+	ds, err := BacaDataset("../data_asli/Food_Time new.csv")
 	if err != nil {
 		t.Skip("dataset tidak tersedia:", err)
 	}
