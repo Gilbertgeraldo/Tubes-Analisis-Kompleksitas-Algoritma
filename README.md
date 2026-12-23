@@ -48,7 +48,7 @@ Dengan adjacency list, satu BFS memerlukan waktu `O(V + E)` dan penyimpanan graf
 
 ## Aplikasi Go: BFS iteratif vs rekursif
 
-Folder `go/` berisi aplikasi terminal (Go 1.22 atau lebih baru, tanpa paket tambahan) untuk tugas besar Analisis Kompleksitas Algoritma.
+Folder `go/` berisi aplikasi terminal (Go 1.25.1 atau lebih baru karena `go.work` memintanya; tanpa paket tambahan) untuk tugas besar Analisis Kompleksitas Algoritma.
 
 Dari folder utama `TUBES`:
 
@@ -87,15 +87,19 @@ Running time di browser berbeda dari angka Go di laporan karena bahasa dan mesin
 
 Membuka dan menjalankan ulang notebook memerlukan `pandas`, `matplotlib`, `numpy`, dan kernel Jupyter (`pip install ipykernel`).
 
+## Poster
+
+`poster/index.html` adalah poster ringkasan tugas besar dalam satu berkas HTML. Buka di browser; untuk dicetak, pilih Print dengan ukuran A1 (sudah diatur lewat `@page`). Angka grafiknya diambil dari `outputs/go/running_time_*.csv`.
+
 ## Laporan dan analisis kompleksitas (LaTeX)
 
 Folder `laporan/` berisi dua versi laporan dan satu dokumen pendamping:
 
-- `tubes_AKA.tex` → `tubes_AKA.pdf`: laporan tugas besar lengkap (versi 2). Isinya sampul, kata pengantar, abstrak, daftar isi, daftar gambar, daftar tabel, enam bab (Pendahuluan, Landasan Teori, Studi Kasus dan Metodologi, Analisis Kompleksitas, Hasil dan Pembahasan, Kesimpulan dan Saran), daftar pustaka, dan dua lampiran (data pengukuran Python dan pembagian tugas anggota). Seluruh isinya ada dalam satu berkas ini; gambar diambil dari `laporan/gambar/`. Folder `laporan/bab/` hanya berisi draf per bab yang sudah digabung ke berkas utama dan tidak dipakai saat kompilasi.
+- `tubes_AKA.tex` → `tubes_AKA.pdf`: laporan tugas besar lengkap (versi 2). Isinya sampul, kata pengantar, abstrak, daftar isi, daftar gambar, daftar tabel, enam bab (Pendahuluan, Landasan Teori, Studi Kasus dan Metodologi, Analisis Kompleksitas, Hasil dan Pembahasan, Kesimpulan dan Saran), daftar pustaka, dan dua lampiran (data pengukuran Python dan pembagian tugas anggota). Seluruh isinya ada dalam satu berkas ini; gambar diambil dari `laporan/gambar/`.
 - `ex.tex` → `ex.pdf`: dokumen pendamping *Penjelasan dan Penurunan Rumus*. Setiap rumus pada laporan diturunkan langkah demi langkah, lengkap dengan contoh angka dari data.
 - `analisis_kompleksitas.tex` → `analisis_kompleksitas.pdf`: versi 1 (analisis matematis saja), disimpan sebagai arsip. Nama anggotanya masih placeholder di baris `\author{...}`.
 
-Identitas kelompok pada versi 2 (nama, NIM, kelas, kelompok, dosen, program studi, fakultas, universitas, kota) cukup diubah di blok `IDENTITAS KELOMPOK` pada awal `tubes_AKA.tex`. Logo kampus bersifat opsional: simpan sebagai `laporan/gambar/logo.png`.
+Identitas kelompok pada versi 2 (nama, NIM, kelas, kelompok, dosen, program studi, fakultas, universitas, kota) cukup diubah di blok `IDENTITAS KELOMPOK` pada awal `tubes_AKA.tex`. Isian yang dikosongkan (misalnya kelompok atau dosen) otomatis tidak ditampilkan. Logo kampus bersifat opsional: simpan sebagai `laporan/gambar/logo.png`; tanpa berkas itu sampul tampil tanpa logo.
 
 Semua gambar laporan dibuat ulang dari berkas data dengan perintah berikut (dari folder utama):
 

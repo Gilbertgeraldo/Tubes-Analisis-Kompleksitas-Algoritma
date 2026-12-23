@@ -6,7 +6,7 @@ Semua gambar dibuat ulang dengan:
 python laporan/buat_gambar.py
 ```
 
-Skrip hanya membaca berkas lokal (`outputs/`, `output/pdf/graf/label_simpul_agrres07.csv`). Angka struktur graf (V, E, q, dan komponen AGRRES07) diperiksa dengan `assert`. Hasil skrip ditulis ke `laporan/gambar/`, yang dibuat otomatis dan tidak disimpan di git: `<nama>.pdf` (vektor, untuk LaTeX) dan `<nama>.png` (pratinjau 170 dpi).
+Skrip hanya membaca berkas lokal (`outputs/`). Angka struktur graf (V, E, q, dan komponen AGRRES07) diperiksa dengan `assert`. Hasil skrip ditulis ke `laporan/gambar/`, yang dibuat otomatis dan tidak disimpan di git: `<nama>.pdf` (vektor, untuk LaTeX) dan `<nama>.png` (pratinjau 170 dpi).
 
 **Ukuran:** semua gambar dibuat selebar 6,3 in (16 cm = lebar teks A4 dengan margin 2,5 cm). Masukkan dengan `\includegraphics[width=\linewidth]{gambar/<nama>}` di luar minipage. Gambar tidak perlu diskalakan ulang. Font gambar adalah Segoe UI dan sudah tertanam di PDF. Warna yang dipakai konsisten di semua gambar:
 

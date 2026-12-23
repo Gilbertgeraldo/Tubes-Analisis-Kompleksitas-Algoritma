@@ -12,7 +12,7 @@ Setiap gambar disimpan dua kali di folder ``laporan/gambar``:
 
 Semua gambar didesain pada ukuran cetak akhir (lebar 6,3 in = 16 cm), jadi
 tidak boleh diskalakan lagi di LaTeX. Skrip hanya membaca berkas lokal hasil
-program (``outputs/``, ``output/pdf/graf/``) dan memeriksa angka kunci
+program (``outputs/``) dan memeriksa angka kunci
 (V, E, q, jumlah baris, dst.) dengan ``assert`` supaya gambar selalu cocok
 dengan data.
 """
@@ -333,7 +333,7 @@ def urut_label(v: str):
 def muat_agrres07(adj, bobot):
     """Komponen AGRRES07-AGRRES08 dengan label gambar R07, R08, D1..D8."""
     lab, lev = {}, {}
-    for r in baca_csv("output/pdf/graf/label_simpul_agrres07.csv"):
+    for r in baca_csv("outputs/label_simpul_agrres07.csv"):
         lab[r["simpul_asli"]] = r["label_gambar"]
         lev[r["label_gambar"]] = int(r["level_bfs"])
     komp = komponen_dari(adj, "R:AGRRES07")

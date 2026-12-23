@@ -1,2 +1,16 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+tmp/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+*.fls
+*.fdb_latexmk
 # Gambar laporan, dibuat ulang dengan: python laporan/buat_gambar.py
 laporan/gambar/

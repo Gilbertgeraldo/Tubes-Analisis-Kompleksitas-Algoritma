@@ -301,7 +301,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DATASET, help="Local dataset CSV (default: data_asli/Food_Time new.csv)")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR, help="Directory for analysis files")
-    parser.add_argument("--restaurant", help="Restaurant ID, e.g. CHENRES12; default is the most directly connected")
+    parser.add_argument("--restaurant", help="Restaurant ID, e.g. CHENRES12; default is the restaurant that gains the most destinations through other restaurants")
     args = parser.parse_args()
     results = run(args.input, args.output_dir, args.restaurant)
     print(json.dumps({
