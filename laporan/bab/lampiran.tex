@@ -232,9 +232,9 @@ lalu skenario~4 (semua skenario), dan tekan Enter untuk memakai 13 ukuran bawaan
 \section{Notebook, gambar, dan laporan}
 \begin{lstlisting}[numbers=none]
 # notebook: buka bfs_iteratif_vs_rekursif.ipynb lalu jalankan semua sel
-python laporan/gambar/buat_gambar.py   # membuat ulang semua gambar laporan
+python laporan/buat_gambar.py   # membuat ulang semua gambar laporan
 cd laporan
-pdflatex analisis_kompleksitas_v2.tex  # jalankan 3 kali (daftar isi dan rujukan)
+pdflatex tubes_AKA.tex  # jalankan 3 kali (daftar isi dan rujukan)
 pdflatex ex.tex                        # dokumen pendamping, jalankan 2 kali
 \end{lstlisting}
 Jika program Go atau notebook dijalankan ulang, angka pada Tabel~\ref{tab:ukur-data}
@@ -300,7 +300,7 @@ TUBES/
 |-- output/pdf/                       arsip dokumen dan gambar analisis sebelumnya
 `-- laporan/
     |-- analisis_kompleksitas.tex     laporan versi 1 (analisis matematis)
-    |-- analisis_kompleksitas_v2.tex  laporan ini (versi 2)
+    |-- tubes_AKA.tex  laporan ini (versi 2)
     |-- bab/                          isi setiap bab dan lampiran
     |-- gambar/                       gambar laporan dan buat_gambar.py
     `-- ex.tex                        dokumen pendamping (penurunan rumus)

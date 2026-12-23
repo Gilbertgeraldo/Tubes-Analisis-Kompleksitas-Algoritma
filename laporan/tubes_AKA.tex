@@ -7,12 +7,12 @@
 %
 %  Kompilasi dari folder "laporan" (jalankan 3 kali agar daftar isi,
 %  daftar gambar/tabel, dan rujukan silang terisi):
-%      pdflatex analisis_kompleksitas_v2.tex
+%      pdflatex tubes_AKA.tex
 %  Seluruh isi bab, daftar pustaka, dan lampiran telah digabung langsung
 %  ke dalam berkas tunggal ini (mandiri tanpa pemanggilan berkas bab/).
-%  Gambar tetap dirujuk dari folder gambar/.
+%  Gambar dirujuk dari folder gambar/, yang tidak disimpan di git.
 %  Gambar dibuat ulang dari data dengan (dari folder TUBES):
-%      python laporan/gambar/buat_gambar.py
+%      python laporan/buat_gambar.py
 %  Penjelasan lengkap dan penurunan rumus ada di dokumen pendamping ex.tex.
 % =====================================================================
 \documentclass[11pt,a4paper,oneside]{report}
@@ -1459,7 +1459,7 @@ Berkas & Isi \\
 \texttt{test\_delivery\_graph.py} & tiga pengujian otomatis Python \\
 \texttt{bfs\_iteratif\_vs\_rekursif.ipynb} & implementasi Python kedua BFS, uji kebenaran,
   pengukuran \emph{running time} Python, dan grafik \\
-\texttt{laporan/gambar/buat\_gambar.py} & pembuat seluruh gambar laporan dari berkas data \\
+\texttt{laporan/buat\_gambar.py} & pembuat seluruh gambar laporan dari berkas data \\
 \bottomrule
 \end{tabularx}
 \end{table}

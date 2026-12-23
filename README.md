@@ -91,27 +91,29 @@ Membuka dan menjalankan ulang notebook memerlukan `pandas`, `matplotlib`, `numpy
 
 Folder `laporan/` berisi dua versi laporan dan satu dokumen pendamping:
 
-- `analisis_kompleksitas_v2.tex` → `analisis_kompleksitas_v2.pdf`: laporan tugas besar lengkap (versi 2). Isinya sampul, kata pengantar, abstrak, daftar isi, daftar gambar, daftar tabel, enam bab (Pendahuluan, Landasan Teori, Studi Kasus dan Metodologi, Analisis Kompleksitas, Hasil dan Pembahasan, Kesimpulan dan Saran), daftar pustaka, dan dua lampiran (data pengukuran Python dan pembagian tugas anggota). Seluruh isinya ada dalam satu berkas ini; gambar diambil dari `laporan/gambar/`. Folder `laporan/bab/` hanya berisi draf per bab yang sudah digabung ke berkas utama dan tidak dipakai saat kompilasi.
+- `tubes_AKA.tex` → `tubes_AKA.pdf`: laporan tugas besar lengkap (versi 2). Isinya sampul, kata pengantar, abstrak, daftar isi, daftar gambar, daftar tabel, enam bab (Pendahuluan, Landasan Teori, Studi Kasus dan Metodologi, Analisis Kompleksitas, Hasil dan Pembahasan, Kesimpulan dan Saran), daftar pustaka, dan dua lampiran (data pengukuran Python dan pembagian tugas anggota). Seluruh isinya ada dalam satu berkas ini; gambar diambil dari `laporan/gambar/`. Folder `laporan/bab/` hanya berisi draf per bab yang sudah digabung ke berkas utama dan tidak dipakai saat kompilasi.
 - `ex.tex` → `ex.pdf`: dokumen pendamping *Penjelasan dan Penurunan Rumus*. Setiap rumus pada laporan diturunkan langkah demi langkah, lengkap dengan contoh angka dari data.
 - `analisis_kompleksitas.tex` → `analisis_kompleksitas.pdf`: versi 1 (analisis matematis saja), disimpan sebagai arsip. Nama anggotanya masih placeholder di baris `\author{...}`.
 
-Identitas kelompok pada versi 2 (nama, NIM, kelas, kelompok, dosen, program studi, fakultas, universitas, kota) cukup diubah di blok `IDENTITAS KELOMPOK` pada awal `analisis_kompleksitas_v2.tex`. Logo kampus bersifat opsional: simpan sebagai `laporan/gambar/logo.png`.
+Identitas kelompok pada versi 2 (nama, NIM, kelas, kelompok, dosen, program studi, fakultas, universitas, kota) cukup diubah di blok `IDENTITAS KELOMPOK` pada awal `tubes_AKA.tex`. Logo kampus bersifat opsional: simpan sebagai `laporan/gambar/logo.png`.
 
 Semua gambar laporan dibuat ulang dari berkas data dengan perintah berikut (dari folder utama):
 
 ```powershell
-python laporan/gambar/buat_gambar.py
+python laporan/buat_gambar.py
 ```
 
-Skrip ini hanya membaca berkas di `outputs/` lalu menulis `laporan/gambar/<nama>.pdf` (untuk LaTeX) dan `<nama>.png` (pratinjau). Isi dan angka kunci setiap gambar dijelaskan di `laporan/gambar/DAFTAR_GAMBAR.md`. Grafik lama `outputs/grafik/running_time_go.png` berasal dari pengukuran yang lebih lama sehingga tidak dipakai di laporan.
+Skrip ini hanya membaca berkas di `outputs/` lalu menulis `laporan/gambar/<nama>.pdf` (untuk LaTeX) dan `<nama>.png` (pratinjau). Isi dan angka kunci setiap gambar dijelaskan di `laporan/DAFTAR_GAMBAR.md`. Grafik lama `outputs/grafik/running_time_go.png` berasal dari pengukuran yang lebih lama sehingga tidak dipakai di laporan.
+
+Folder `laporan/gambar/` tidak disimpan di GitHub. Jalankan skrip di atas sekali sebelum kompilasi; tanpa itu, laporan tetap terkompilasi tetapi gambarnya diganti kotak "belum tersedia".
 
 Kompilasi dari folder `laporan` (laporan dijalankan tiga kali agar daftar isi, daftar gambar/tabel, dan rujukan silang terisi; dokumen pendamping cukup dua kali):
 
 ```powershell
 cd laporan
-pdflatex analisis_kompleksitas_v2.tex
-pdflatex analisis_kompleksitas_v2.tex
-pdflatex analisis_kompleksitas_v2.tex
+pdflatex tubes_AKA.tex
+pdflatex tubes_AKA.tex
+pdflatex tubes_AKA.tex
 pdflatex ex.tex
 pdflatex ex.tex
 ```
